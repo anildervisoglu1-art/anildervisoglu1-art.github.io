@@ -1,7 +1,7 @@
 // TOEFL Koçu — masaüstü/telefon uygulaması (PWA) servis çalışanı. Yalnızca web sitesi sürümünde kayıtlı.
 // İnternet varsa her zaman en yeni sürüm gelir (önce ağ); yoksa daha önce açılan sayfa, ses ve resimler önbellekten açılır.
 // BUILD her derlemede değişir: tarayıcı yeni sürümü fark eder, kurar ve açık pencereye "yeni sürüm" bildirimi gider.
-const BUILD = "f8a5966b5677";
+const BUILD = "3c95ca2eb245";
 const CACHE = "toefl-koc";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./audio/index.json"];
 
