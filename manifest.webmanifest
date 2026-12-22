@@ -1,0 +1,16 @@
+{
+  "name": "TOEFL Koçu",
+  "short_name": "TOEFL Koçu",
+  "description": "B1–B2 düzeyindeki Türk öğrenciler için TOEFL iBT (2026 formatı) çalışma uygulaması.",
+  "lang": "tr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f7fa",
+  "theme_color": "#0b7a75",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
