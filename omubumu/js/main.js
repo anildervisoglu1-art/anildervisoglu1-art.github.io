@@ -47,7 +47,7 @@ function simple(id) {
     d.querySelectorAll('[data-s]').forEach(b => (b.onclick = () => { closeSheet(); play(id, b.dataset.s ? [b.dataset.s] : m.subs.slice()); }));
   });
 }
-const subCover = s => db.items.filter(x => x.sub === s).sort((a, b) => !!b.img - !!a.img || b.pop - a.pop)[0];
+const subCover = s => { const k = db.subs[s].kapak; return (k && db.items.find(x => x.sub === s && x.img?.s === k[0] && x.img.i === k[1])) || db.items.filter(x => x.sub === s).sort((a, b) => !!b.img - !!a.img || b.pop - a.pop)[0]; };
 function play(main, subs) {
   // Otomatik: 8-15 fotoğraflı kategoride 8'li oynanır, fotoğrafla simge karışmaz
   const l = itemsOf(subs), n = l.length, ph = l.filter(x => x.img).length, want = settings.size || (ph >= 8 && ph < 16 ? 8 : 16), size = [32, 16, 8, 4].find(k => k <= want && k <= n) || 2;
