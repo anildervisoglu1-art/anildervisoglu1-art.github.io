@@ -8,6 +8,8 @@ import * as net from './net.js';
 const app = $('#app'), tabs = $('#tabs');
 const sel = new Set(settings.cats); // seçili alt kategoriler; boş = hepsi
 let G = null; // süren oyun
+// Kapaklar ayrı küçük dosyalardır; ana ekran büyük yaprakları beklemez
+const kap = o => `<div class="th">${o.kapak ? `<img src="k/${esc(o.kapak)}.webp" alt="" decoding="async" onerror="if(!this.dataset.t){this.dataset.t=1;setTimeout(()=>{this.src=this.src+'?2'},1500)}">` : ''}</div>`;
 const th = it => `<div class="th" data-pic="${esc(it.id)}"></div>`;
 const applyTheme = () => { document.documentElement.dataset.theme = settings.theme; $('meta[name=theme-color]').content = settings.theme === 'light' ? '#f3f2ee' : '#17191d'; };
 
@@ -42,23 +44,21 @@ function home() {
 function simple(id) {
   const m = db.mains[id], size = () => settings.size || 0, subs = m.subs.filter(s => db.subs[s].n >= 4);
   sheetBox(m.name, `<h3 style="margin-bottom:10px">Kaç seçenek yarışsın?</h3><div class="chips">${[0, 8, 16, 32].map(n => `<button class="chip" data-n="${n}" aria-pressed="${size() === n}">${n || 'Otomatik'}</button>`).join('')}</div>
-  <div class="tbl" style="margin-top:18px">${subs.length > 1 ? `<button data-s="">${m.kapak || m.n ? th(cover(m)) : ''}<strong>Hepsinden karışık</strong>${icon('play')}</button>` : ''}${subs.map(s => `<button data-s="${esc(s)}">${th(subCover(s))}<strong>${esc(db.subs[s].name)}</strong>${icon('play')}</button>`).join('')}</div>`, d => {
+  <div class="tbl" style="margin-top:18px">${subs.length > 1 ? `<button data-s="">${m.kapak || m.n ? kap(m) : ''}<strong>Hepsinden karışık</strong>${icon('play')}</button>` : ''}${subs.map(s => `<button data-s="${esc(s)}">${kap(db.subs[s])}<strong>${esc(db.subs[s].name)}</strong>${icon('play')}</button>`).join('')}</div>`, d => {
     d.querySelectorAll('[data-n]').forEach(b => (b.onclick = () => { settings.size = +b.dataset.n; saveSettings(); d.querySelectorAll('[data-n]').forEach(x => x.setAttribute('aria-pressed', x === b)); }));
     d.querySelectorAll('[data-s]').forEach(b => (b.onclick = () => { closeSheet(); play(id, b.dataset.s ? [b.dataset.s] : m.subs.slice()); }));
   });
 }
-const subCover = s => { const k = db.subs[s].kapak; return (k && db.items.find(x => x.sub === s && x.img?.s === k[0] && x.img.i === k[1])) || db.items.filter(x => x.sub === s).sort((a, b) => !!b.img - !!a.img || b.pop - a.pop)[0]; };
 function play(main, subs) {
   // Otomatik: 8-15 fotoğraflı kategoride 8'li oynanır, fotoğrafla simge karışmaz
   const l = itemsOf(subs), n = l.length, ph = l.filter(x => x.img).length, want = settings.size || (ph >= 8 && ph < 16 ? 8 : 16), size = [32, 16, 8, 4].find(k => k <= want && k <= n) || 2;
   start('basit', { main, subs, size, title: subs.length === 1 ? db.subs[subs[0]].name : db.mains[main].name });
 }
-const cover = m => (m.kapak ? db.items.find(x => x.main === m.id && x.img?.s === m.kapak[0] && x.img.i === m.kapak[1]) : 0) || db.items.filter(x => x.main === m.id).sort((a, b) => b.pop - a.pop)[0];
 function catGrid(kind, filter = '') {
   const f = norm(filter), groups = [...new Set([...db.groups, ...Object.values(db.mains).map(m => m.group)])];
   return groups.map(g => {
     const ms = Object.values(db.mains).filter(m => m.group === g && m.n > 1 && (!f || norm(m.name + ' ' + m.subs.map(s => db.subs[s].name).join(' ')).includes(f))); if (!ms.length) return '';
-    return `<div class="grp"><h3>${esc(g)}</h3>${kind === 'many' ? `<button data-grp="${esc(g)}">Tümünü seç</button>` : ''}</div><div class="cats">${ms.map(m => { const c = cover(m), n = m.subs.filter(s => sel.has(s)).length; return `<button class="cat ${kind === 'many' && n ? 'on' : ''}" data-cat="${esc(m.id)}" ${kind === 'many' ? `aria-pressed="${!!n}"` : ''}>${c ? th(c) : ''}<b>${esc(m.name)}</b>${kind === 'many' && n ? `<span class="n">${n === m.subs.length ? '✓' : n + '/' + m.subs.length}</span>` : ''}</button>`; }).join('')}</div>`;
+    return `<div class="grp"><h3>${esc(g)}</h3>${kind === 'many' ? `<button data-grp="${esc(g)}">Tümünü seç</button>` : ''}</div><div class="cats">${ms.map(m => { const n = m.subs.filter(s => sel.has(s)).length; return `<button class="cat ${kind === 'many' && n ? 'on' : ''}" data-cat="${esc(m.id)}" ${kind === 'many' ? `aria-pressed="${!!n}"` : ''}>${kap(m)}<b>${esc(m.name)}</b>${kind === 'many' && n ? `<span class="n">${n === m.subs.length ? '✓' : n + '/' + m.subs.length}</span>` : ''}</button>`; }).join('')}</div>`;
   }).join('') || '<p class="note">Bu adla kategori yok. Daha kısa bir kelime dene.</p>';
 }
 function wireCats(root, kind, cb) { root.querySelectorAll('[data-cat]').forEach(b => (b.onclick = () => cb(b.dataset.cat))); root.querySelectorAll('[data-grp]').forEach(b => (b.onclick = () => { const ss = Object.values(db.mains).filter(m => m.group === b.dataset.grp).flatMap(m => m.subs), all = ss.every(s => sel.has(s)); ss.forEach(s => (all ? sel.delete(s) : sel.add(s))); cb(null); })); }
