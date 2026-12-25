@@ -164,8 +164,11 @@ export function soruEki(name) {
     if (/000$/.test(n)) return 'mi'; if (/00$/.test(n)) return 'mü'; if (/^0+$/.test(n)) return 'mı'; if (/0$/.test(n)) return tens[n.at(-2)];
     return { 1: 'mi', 2: 'mi', 3: 'mü', 4: 'mü', 5: 'mi', 6: 'mı', 7: 'mi', 8: 'mi', 9: 'mu' }[n.at(-1)];
   }
+  const r = t.match(/ (ı{2,3}|ı?v|vı{1,3}|ıx)$/); if (r) return { 'ıı': 'mi', 'ııı': 'mü', 'ıv': 'mü', v: 'mi', 'vı': 'mı', 'vıı': 'mi', 'vııı': 'mi', 'ıx': 'mu' }[r[1]]; // Roma rakamı
   if (/(^|[\s-])[^\saeıioöuü\d]{1,3}$/.test(t)) return /[hk]$/.test(t) ? 'mı' : 'mi'; // kısaltmalar harf harf okunur: BMW, GT-R
-  const v = [...t.normalize('NFC')].reverse().find(c => 'aâeıiîoöuûüáàãéèêíóôúy'.includes(c));
-  return 'aâıáàãy'.includes(v) ? 'mı' : 'oóôuûú'.includes(v) ? 'mu' : 'öü'.includes(v) ? 'mü' : 'mi';
+  if (/(^|[^a-zçğışöü])(sky|fly|my)$/.test(t)) return 'mı';
+  if (/[^aâeıiîoöuûüáàãéèêíóôú\s]y$/.test(t)) return 'mi'; // yabancı adlarda sondaki "y" i okunur: Snoopy, Anthony
+  const v = [...t.normalize('NFC')].reverse().find(c => 'aâeıiîoöuûüáàãéèêíóôú'.includes(c));
+  return 'aâıáàã'.includes(v) ? 'mı' : 'oóôuûú'.includes(v) ? 'mu' : 'öü'.includes(v) ? 'mü' : 'mi';
 }
-export const omuBumu = (a, b) => `${a.name} ${soruEki(a.name)}, ${b.name} ${soruEki(b.name)}?`;
+export const omuBumu = (a, b) => `${a.name} ${soruEki(a.name)}? ${b.name} ${soruEki(b.name)}?`;

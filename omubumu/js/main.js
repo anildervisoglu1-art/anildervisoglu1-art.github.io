@@ -140,7 +140,8 @@ function duel(host, p, onPick) {
   const cards = [[p.a, 'o'], [p.b, 'b']].map(([it, c]) => {
     const el = document.createElement('button'); el.className = 'card ' + c; el.type = 'button';
     const s = document.createElement('strong'), sp = document.createElement('span'); sp.textContent = it.name; if (it.name.length > 26) s.className = 'l';
-    if (it.era > 0 && /^(film|dizi|yesilcam|sinema|turk|yabanci|oto|oyun|sarki|kitap)/.test(it.main)) { const y = document.createElement('small'); y.textContent = it.era; sp.append(y); } s.append(sp);
+    if (it.era > 0 && /^(film|dizi|yesilcam|sinema|turk|yabanci|oto|oyun|sarki|kitap)/.test(it.main)) { const y = document.createElement('small'); y.textContent = it.era; sp.append(y); }
+    const tu = db.subs[p.a.sub]?.t, tv = db.subs[p.b.sub]?.t; if (tu && tv && tu !== tv) { const y = document.createElement('small'); y.textContent = db.subs[it.sub].t; sp.append(y); } s.append(sp);
     const t = document.createElement('span'); t.className = 'tik'; t.innerHTML = icon('check'); el.append(pic(it), s, t); d.append(el); return el;
   });
   const vs = document.createElement('span'); vs.className = 'vs'; vs.textContent = 'VS'; d.append(vs); host.replaceChildren(d);
@@ -164,7 +165,7 @@ function start(id, cfg) {
     undo() { if (!g.hist.length || g.busy || ctl.canUndo?.() === false) return; clear(); const h = g.hist.pop(); if (h.rec) unrecord(h.rec); g.log.pop(); ctl.undo?.(g.cur); g.cur = h.cur; paint(); } };
   const clear = () => { clearTimeout(timer); cancelAnimationFrame(raf); };
   document.body.className = 'oyun'; tabs.hidden = true; scrollTo(0, 0);
-  app.innerHTML = `<div class="gtop"><button class="ib" id="cik" aria-label="Oyunu bitir">${icon('x')}</button><span id="gl"></span><small id="gp" class="tn"></small></div><div class="bar gbar ${ctl.secs ? 'time' : ''}"><span id="gb"></span></div><div class="stage"><h1 id="gq" aria-live="polite"></h1><div id="gd"></div></div><div class="acts"><button class="act" id="ug">${icon('undo')}Geri</button><button class="act" id="uz">${icon('fire')}Kararsızım</button><button class="act" id="us">${icon('swap')}Değiştir</button></div>`;
+  app.innerHTML = `<div class="gtop"><button class="ib" id="cik" aria-label="Oyunu bitir">${icon('x')}</button><span id="gl"></span><small id="gp" class="tn"></small></div><div class="bar gbar ${ctl.secs ? 'time' : ''}"><span id="gb"></span></div><div class="stage"><p id="ga" class="mut" hidden></p><h1 id="gq" aria-live="polite"></h1><div id="gd"></div></div><div class="acts"><button class="act" id="ug">${icon('undo')}Geri</button><button class="act" id="uz">${icon('fire')}Kararsızım</button><button class="act" id="us">${icon('swap')}Değiştir</button></div>`;
   $('#cik').onclick = async () => { if (!g.log.length) return nav('oyna'); if (['sonsuz', 'topluluk', 'taht'].includes(id)) return finish(); const kalan = g.son - performance.now(); clear(); $('.stage').style.visibility = 'hidden'; if (await ask('Oyundan çıkılsın mı?', 'Bu oyunun sonucu kaydedilmez, seçimlerin kalır.', 'Çık', 'Devam et')) return nav('oyna'); if (dead) return; $('.stage').style.visibility = ''; if (g.busy) step(); else if (ctl.secs) arm(Math.max(600, kalan)); };
   $('#ug').onclick = g.undo; const canSkip = ctl.skip && !['zor', 'gunun'].includes(id);
   $('#us').onclick = () => { if (!canSkip || g.busy) return; clear(); ctl.skip(); step(); };
@@ -177,7 +178,7 @@ function start(id, cfg) {
     paint();
   }
   function paint() {
-    const p = g.cur; g.busy = false; $('#gl').textContent = p.label; $('#gq').textContent = p.q;
+    const p = g.cur; g.busy = false; $('#gl').textContent = p.label; $('#gq').textContent = p.q; $('#ga').hidden = !p.alt; $('#ga').textContent = p.alt || '';
     $('#gp').textContent = ctl.secs ? '♥'.repeat(3 - ctl.miss) : p.prog ? (p.prog[1] ? `${p.prog[0]}/${p.prog[1]}` : p.prog[0]) : '';
     if (!ctl.secs) { $('.gbar').style.visibility = p.prog?.[1] ? '' : 'hidden'; $('#gb').style.width = p.prog?.[1] ? (p.prog[0] - 1) / p.prog[1] * 100 + '%' : 0; }
     const odak = $('#gd').contains(document.activeElement) && document.activeElement.matches(':focus-visible'); g.d = duel($('#gd'), p, picked); if (odak) g.d.cards[0].focus({ focusVisible: true }); g.shown = performance.now();
@@ -290,7 +291,7 @@ function openSettings() {
   sheetBox('Ayarlar', `${sw('sound', 'Ses')}${sw('vibrate', 'Titreşim')}<div class="set"><span id="l-t">Açık tema</span><button class="sw" role="switch" aria-labelledby="l-t" aria-checked="${settings.theme === 'light'}" id="tema"></button></div>
   <div class="opt"><h3>Kart düzeni</h3><div class="chips">${[['auto', 'Otomatik'], ['yan', 'Yan yana'], ['ust', 'Üst üste']].map(([v, t]) => `<button class="chip" data-l="${v}" aria-pressed="${settings.layout === v}">${t}</button>`).join('')}</div></div>
   <div class="row">${'caches' in self && navigator.serviceWorker?.controller ? '<button class="btn" id="indir">Bütün fotoğrafları indir</button>' : ''}<button class="btn" id="kredi">Fotoğraf kaynakları</button><button class="btn" id="yon">İçerik yönetimi</button><button class="btn" id="yedek">Yedek kopyala</button><button class="btn" id="geri">Yedekten yükle</button><button class="btn" id="sifir">Verilerimi sil</button></div>
-  <p class="mut sm" style="margin-top:18px">${persistent ? 'Seçimlerin yalnız bu cihazda saklanır.' : 'Tarayıcı kayda izin vermiyor; seçimlerin sayfa kapanınca silinir.'} ${nf(db.items.length)} içerik, ${Object.keys(db.subs).length} alt kategori.</p>`, d => {
+  <p class="mut sm" style="margin-top:18px">${persistent ? 'Seçimlerin yalnızca bu cihazda saklanır.' : 'Tarayıcı kayda izin vermiyor; seçimlerin sayfa kapanınca silinir.'} ${nf(db.items.length)} içerik, ${Object.keys(db.subs).length} alt kategori.</p>`, d => {
     d.querySelectorAll('[data-sw]').forEach(b => (b.onclick = () => { const k = b.dataset.sw; settings[k] = !settings[k]; b.setAttribute('aria-checked', settings[k]); saveSettings(); sound('sec'); }));
     d.querySelectorAll('[data-l]').forEach(b => (b.onclick = () => { settings.layout = b.dataset.l; saveSettings(); d.querySelectorAll('[data-l]').forEach(x => x.setAttribute('aria-pressed', x === b)); }));
     $('#tema').onclick = e => { settings.theme = settings.theme === 'light' ? 'dark' : 'light'; e.currentTarget.setAttribute('aria-checked', settings.theme === 'light'); saveSettings(); applyTheme(); };

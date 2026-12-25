@@ -53,10 +53,11 @@ section{margin-top:30px}section>h2{margin-bottom:12px}
 .gtop small{justify-self:end;color:var(--mut);white-space:nowrap}
 .gbar{height:5px;margin:8px 0 0;flex:none}.gbar.time span{transition:none;background:var(--b)}
 .stage{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;min-height:0;width:100%;max-width:820px;margin:auto}
+#ga{text-align:center;margin:0 0 -8px;font-size:15px;flex:none}#ga[hidden]{display:none}
 .stage h1{text-align:center;font-size:clamp(23px,6.6vw,34px);flex:none}
 .stage .duel{flex:0 1 auto;min-height:0}.stage .card{min-height:0}
-.stage .duel:not(.stack) .pic{max-height:calc(100dvh - 330px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
-.stage .stack .pic{height:calc((100dvh - 365px - env(safe-area-inset-top) - env(safe-area-inset-bottom))/2);aspect-ratio:auto;flex:none;max-height:300px}
+.stage .duel:not(.stack) .pic{max-height:calc(100dvh - 356px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.stage .stack .pic{height:calc((100dvh - 391px - env(safe-area-inset-top) - env(safe-area-inset-bottom))/2);aspect-ratio:auto;flex:none;max-height:300px}
 .acts{display:grid;grid-template-columns:1fr 1fr 1fr;flex:none;gap:6px}.act{min-height:58px;display:grid;justify-items:center;align-content:center;gap:3px;font-size:13px;font-weight:600;color:var(--mut);border-radius:16px}.act:hover{background:var(--s1)}
 .big{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-content:center;gap:18px;text-align:center;padding:30px;justify-items:center}.big h1{font-size:44px}
 .big.flash{animation:fl .95s both}@keyframes fl{0%{opacity:0}15%,75%{opacity:1}100%{opacity:0}}
@@ -95,8 +96,8 @@ dialog{border:0;padding:0;margin:auto auto 0;width:min(600px,100vw);max-width:10
 .cov{display:grid;grid-template-columns:minmax(0,150px) 1fr 74px;gap:10px;align-items:center;font-size:14px;padding:5px 0}.cov .bar{height:10px}.cov .bar span{background:var(--b)}.cov span:last-child{text-align:right}
 details{border-bottom:1px solid var(--line)}summary{min-height:52px;display:flex;align-items:center;justify-content:space-between;font-weight:650;cursor:pointer;list-style:none;gap:10px}summary::-webkit-details-marker{display:none}details[open]{padding-bottom:14px}
 .kisa .card strong{min-height:52px;font-size:17px}
-@media(max-height:480px) and (min-width:560px){.stage .duel:not(.stack) .pic{max-height:none!important;height:calc(100dvh - 215px);aspect-ratio:auto!important}.stage h1{font-size:19px!important}.card strong{min-height:40px!important;padding:6px!important;font-size:17px!important}.act{min-height:38px!important;display:flex!important;align-items:center;justify-content:center}.stage{gap:6px!important}}
-@media(max-height:620px){.stage{gap:8px}.stage h1{font-size:20px}.act{min-height:46px}.stage .duel:not(.stack) .pic{max-height:calc(100dvh - 275px)}.stage .stack .pic{height:calc((100dvh - 310px)/2)}}
+@media(max-height:480px) and (min-width:560px){.stage .duel:not(.stack) .pic{max-height:none!important;height:calc(100dvh - 237px);aspect-ratio:auto!important}.stage h1{font-size:19px!important}.card strong{min-height:40px!important;padding:6px!important;font-size:17px!important}.act{min-height:38px!important;display:flex!important;align-items:center;justify-content:center}.stage{gap:6px!important}}
+@media(max-height:620px){.stage{gap:8px}.stage h1{font-size:20px}.act{min-height:46px}.stage .duel:not(.stack) .pic{max-height:calc(100dvh - 299px)}.stage .stack .pic{height:calc((100dvh - 334px)/2)}}
 @media(min-width:760px){.modes{grid-template-columns:repeat(4,1fr)}.mode.wide{grid-column:span 2}.cats{grid-template-columns:repeat(6,1fr)}.stage{gap:22px}.card strong{font-size:24px}.stage .duel:not(.stack){column-gap:18px}.stage .pic{--ar:.95}dialog{margin:auto;border-radius:26px}.two{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}#tabs{grid-template-columns:repeat(3,150px);justify-content:center}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}.big.flash{animation:none}}
 .acts.tek{grid-template-columns:minmax(0,160px);justify-content:center}

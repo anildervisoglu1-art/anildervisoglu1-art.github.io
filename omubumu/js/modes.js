@@ -6,7 +6,8 @@ import { data, memory, save, seen } from './store.js';
 const itemsOf = subs => { const s = new Set(subs); return subs?.length ? db.items.filter(x => s.has(x.sub)) : db.items; };
 const NOPREF = new Set(['Hayal gücü']);
 const ABSTRACT = x => NOPREF.has(db.mains[x.main].group);
-const q = (a, b) => (a.sub === b.sub ? db.subs[a.sub].q : db.subs[a.sub].q === db.subs[b.sub].q ? db.subs[a.sub].q : 'Hangisini seçersin?');
+// Alt kategoriler farklıysa türün ortak sorusu ("Hangi filmi izlersin?"), türler de farklıysa genel soru
+const q = (a, b) => { const x = db.subs[a.sub], y = db.subs[b.sub]; return x === y || x.q === y.q ? x.q : x.t && x.t === y.t && x.mq && x.mq === y.mq ? x.mq : 'Hangisini seçersin?'; };
 const label = (a, b) => (a.main !== b.main ? 'Karışık' : a.sub === b.sub ? db.subs[a.sub].name : db.mains[a.main].name);
 const wrap = (p, extra) => p && { a: p[0], b: p[1], q: q(...p), label: label(...p), ...extra };
 
@@ -55,8 +56,8 @@ export function create(id, cfg) {
     return flow(n => wrap(n % 3 === 2 ? m2.next({ hard: true }) : m1.next({ hard: true }) || m2.next({ hard: true })), 15);
   }
   if (id === 'kaos') {
-    const good = db.items.filter(x => x.pop >= 45 && !/zor-|sinir|daha-kotu/.test(x.sub)), m = matcher(good);
-    const twist = ['Sadece biri var olabilir!', 'Birini sonsuza dek kaybediyorsun. Hangisi kalsın?', 'Issız adaya hangisiyle?', 'Hangisi daha efsane?', 'Birini bugün yaşayacaksın!', 'Uzaylılara hangisini tanıtırsın?', 'Dünyayı hangisi kurtarır?', 'Arkadaşların senin için hangisini seçerdi?', 'Hangisi olmadan bir yıl zor geçer?', 'Doğum gününe hangisi gelsin?', 'Hangisinin müzesini açarsın?', 'Ruh ikizin hangisi?', 'Mantığını kapat: hangisi?', 'Hangisi daha çok sen?'];
+    const good = db.items.filter(x => x.pop >= 45 && !/^(zor|gunluk|bedava|iliski)-/.test(x.sub)), m = matcher(good);
+    const twist = ['Birini sonsuza dek unutacaksın. Hangisi aklında kalsın?', 'Hangisi daha efsane?', 'Uzaylılara önce hangisini tanıtırsın?', 'Dünyayı hangisi kurtarır?', 'Arkadaşların senin için hangisini seçerdi?', 'Hangisi olmadan bir yıl daha zor geçer?', 'Hangisinin müzesini açarsın?', 'Hiç düşünmeden hangisini seçersin?', 'Hangisi seni daha iyi anlatır?', 'Hangisini herkese anlatırsın?'];
     let last = -1; return flow(() => { let t; do t = Math.floor(Math.random() * twist.length); while (t === last); last = t; return wrap(m.cross(), { q: twist[t], label: 'Kaos', norank: true }); }, 20);
   }
   if (id === 'nostalji') {
@@ -69,8 +70,8 @@ export function create(id, cfg) {
   if (id === 'taht') return throne(items);
   if (id === 'turnuva') return tournament(Bracket.seed(tournamentPool(items, cfg.size), cfg.size));
   if (id === 'basit') {
-    const t = tournament(Bracket.seed(tournamentPool(items, cfg.size), cfg.size)), all = cfg.size - 1; let n = 0; const nx = t.next, pk = t.pick, un = t.undo;
-    return Object.assign(t, { next() { const p = nx(); return p && { ...p, q: omuBumu(p.a, p.b), label: cfg.title, prog: [n + 1, all], roundStart: p.roundStart && n + 1 === all && all > 1 }; }, pick(w) { n++; pk(w); }, undo() { n--; un(); } });
+    const ph = items.filter(x => x.img), t = tournament(Bracket.seed(tournamentPool(ph.length >= cfg.size ? ph : items, cfg.size), cfg.size)), all = cfg.size - 1; let n = 0; const nx = t.next, pk = t.pick, un = t.undo;
+    return Object.assign(t, { next() { const p = nx(); return p && { ...p, q: omuBumu(p.a, p.b), alt: q(p.a, p.b), label: cfg.title, prog: [n + 1, all], roundStart: p.roundStart && n + 1 === all && all > 1 }; }, pick(w) { n++; pk(w); }, undo() { n--; un(); } });
   }
   if (id === 'ozel') return tournament(cfg.entries.slice().sort(() => Math.random() - .5), cfg.title);
 }
