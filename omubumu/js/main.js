@@ -50,6 +50,8 @@ function simple(id) {
   });
 }
 function play(main, subs) {
+  // Karışık turda aynı türden olanlar yarışır; tür, içerik sayısına göre rastgele seçilir
+  if (subs.length > 1) { const g = {}; subs.forEach(s => (g[db.subs[s].g || main] ||= []).push(s)); let r = Math.random() * subs.reduce((n, s) => n + db.subs[s].n, 0); subs = Object.values(g).find(v => (r -= v.reduce((n, s) => n + db.subs[s].n, 0)) < 0) || subs; }
   // Otomatik: 8-15 fotoğraflı kategoride 8'li oynanır, fotoğrafla simge karışmaz
   const l = itemsOf(subs), n = l.length, ph = l.filter(x => x.img).length, want = settings.size || (ph >= 8 && ph < 16 ? 8 : 16), size = [32, 16, 8, 4].find(k => k <= want && k <= n) || 2;
   start('basit', { main, subs, size, title: subs.length === 1 ? db.subs[subs[0]].name : db.mains[main].name });
@@ -142,7 +144,7 @@ function duel(host, p, onPick) {
     const el = document.createElement('button'); el.className = 'card ' + c; el.type = 'button';
     const s = document.createElement('strong'), sp = document.createElement('span'); sp.textContent = it.name; if (it.name.length > 26) s.className = 'l';
     if (it.era > 0 && /^(film|dizi|yesilcam|sinema|turk|yabanci|oto|oyun|sarki|kitap)/.test(it.main)) { const y = document.createElement('small'); y.textContent = it.era; sp.append(y); }
-    const tu = db.subs[p.a.sub]?.t, tv = db.subs[p.b.sub]?.t; if (tu && tv && tu !== tv) { const y = document.createElement('small'); y.textContent = db.subs[it.sub].t; sp.append(y); } s.append(sp);
+    const tu = db.subs[p.a.sub]?.t, tv = db.subs[p.b.sub]?.t; if (tu && tv && tu !== tv) { const y = document.createElement('small'); y.textContent = db.subs[it.sub].t; sp.append(y); } if (it.not) { const y = document.createElement('small'); y.textContent = it.not; sp.append(y); } s.append(sp);
     const t = document.createElement('span'); t.className = 'tik'; t.innerHTML = icon('check'); el.append(pic(it), s, t); d.append(el); return el;
   });
   const vs = document.createElement('span'); vs.className = 'vs'; vs.textContent = 'VS'; d.append(vs); host.replaceChildren(d);
@@ -303,7 +305,7 @@ function openSettings() {
   });
 }
 function credits() {
-  sheetBox('Fotoğraf kaynakları', `<p class="mut">Fotoğraflar Wikimedia Commons'tan, belirtilen lisanslarla; kart oranına göre kırpıldı.</p>${Object.values(db.mains).filter(m => m.foto).map(m => `<details data-m="${esc(m.id)}"><summary>${esc(m.name)}<span class="mut">${m.foto}</span></summary><div class="sm"></div></details>`).join('')}`, d => d.querySelectorAll('details').forEach(x => (x.ontoggle = async () => { const o = $('div', x); if (!x.open || o.childElementCount) return; try { const l = await (await fetch(`data/kredi/${x.dataset.m}.json`)).json(); o.innerHTML = l.map(([n, f, by, lic, u]) => `<p style="margin-bottom:8px;overflow-wrap:anywhere"><a style="color:inherit" href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f.replace(/ /g, '_'))}" target="_blank" rel="noopener"><b>${esc(n)}</b></a>: ${esc(by || 'yazar belirtilmemiş')}, ${/^https?:/.test(u) ? `<a style="color:inherit" href="${esc(u)}" target="_blank" rel="noopener">${esc(lic)}</a>` : esc(lic)}</p>`).join(''); } catch { o.textContent = 'Liste yüklenemedi. Bağlantını kontrol edip yeniden aç.'; } })));
+  sheetBox('Fotoğraf kaynakları', `<p class="mut">Fotoğraflar Wikimedia Commons'tan, belirtilen lisanslarla; kart oranına göre kırpıldı. Logolar sahiplerinin markasıdır. Düz renkli başlık kartları oyunun kendi çizimidir, resmî logo değildir.</p>${Object.values(db.mains).filter(m => m.foto).map(m => `<details data-m="${esc(m.id)}"><summary>${esc(m.name)}<span class="mut">${m.foto}</span></summary><div class="sm"></div></details>`).join('')}`, d => d.querySelectorAll('details').forEach(x => (x.ontoggle = async () => { const o = $('div', x); if (!x.open || o.childElementCount) return; try { const l = await (await fetch(`data/kredi/${x.dataset.m}.json`)).json(); o.innerHTML = l.filter(x => !x[1].startsWith('kart:')).map(([n, f, by, lic, u]) => `<p style="margin-bottom:8px;overflow-wrap:anywhere"><a style="color:inherit" href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f.replace(/ /g, '_'))}" target="_blank" rel="noopener"><b>${esc(n)}</b></a>: ${esc(by || 'yazar belirtilmemiş')}, ${/^https?:/.test(u) ? `<a style="color:inherit" href="${esc(u)}" target="_blank" rel="noopener">${esc(lic)}</a>` : esc(lic)}</p>`).join(''); } catch { o.textContent = 'Liste yüklenemedi. Bağlantını kontrol edip yeniden aç.'; } })));
 }
 async function admin() { const a = await import('./admin.js'); a.open({ screen, top, th, nav }); }
 

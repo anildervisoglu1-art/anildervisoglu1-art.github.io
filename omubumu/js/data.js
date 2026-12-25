@@ -11,8 +11,8 @@ export async function load(onProgress) {
   let n = 0; const list = [];
   await Promise.all(m.mains.map(async (x, k) => {
     const c = await get(`data/m/${x.id}.json?v=${m.ver}`); const l = [];
-    for (const [slug, name, si, pop, country, era, tags, emoji, sheet, cell] of c.items)
-      l.push({ id: x.id + '/' + slug, name, main: x.id, sub: c.subs[si], pop, pop0: pop, country, era: era || null, tags: tags ? tags.split(',') : [], emoji, img: sheet ? { s: sheet, i: cell } : null });
+    for (const [slug, name, si, pop, country, era, tags, emoji, sheet, cell, not, tam] of c.items)
+      l.push({ id: x.id + '/' + slug, name, main: x.id, sub: c.subs[si], pop, pop0: pop, country, era: era || null, tags: tags ? tags.split(',') : [], emoji, img: sheet ? { s: sheet, i: cell } : null, ...(not && { not }), ...(tam && { tam }) });
     list[k] = l; onProgress?.(++n / m.mains.length);
   }));
   db.items = list.flat();
@@ -47,5 +47,8 @@ export const preload = it => it?.img?.s && sheet(it.img.s).catch(() => {});
 export async function drawInto(canvas, it, w) {
   const im = await sheet(it.img.s), tw = im.naturalWidth / 3, rows = im.naturalHeight / (tw * (it.img.s.startsWith('y') ? .75 : 1.25)), th = im.naturalHeight / Math.round(rows);
   const sc = w ? Math.min(1, w / tw) : 1; canvas.width = Math.round(tw * sc); canvas.height = Math.round(th * sc);
-  canvas.getContext('2d').drawImage(im, (it.img.i % 3) * tw, Math.floor(it.img.i / 3) * th, tw, th, 0, 0, canvas.width, canvas.height);
+  const k = it.tam ? 3 : 0; // yaprakta komşu karonun rengi kenara sızmasın
+  canvas.getContext('2d').drawImage(im, (it.img.i % 3) * tw + k, Math.floor(it.img.i / 3) * th + k, tw - 2 * k, th - 2 * k, 0, 0, canvas.width, canvas.height);
+  // logo ve başlık kartı kırpılmaz; çevresi kendi zemin rengiyle dolar
+  if (it.tam) { const [r, g, b] = canvas.getContext('2d').getImageData(canvas.width >> 1, Math.round(canvas.height * .05), 1, 1).data, z = `rgb(${r},${g},${b})`; canvas.className = 'tam'; canvas.style.background = z; if (canvas.parentNode) canvas.parentNode.style.background = z; }
 }
