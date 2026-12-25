@@ -73,10 +73,11 @@ function setup(id, mainId) {
   const c = (cfgMem[id] ||= { size: 16, count: m.counts?.[0], secs: 3, era: 'hepsi', names: ['', ''] });
   const rels = mainId && db.mains[mainId]; let pick = new Set();
   if (rels) { if (id === 'kategori') pick = new Set(rels.subs); else { const by = {}; rels.subs.forEach(s => { const r = db.subs[s].rel; (by[r] ||= []).push(s); }); pick = new Set(Object.values(by).sort((a, b) => b.reduce((n, s) => n + db.subs[s].n, 0) - a.reduce((n, s) => n + db.subs[s].n, 0))[0]); } }
+  let ilk = true;
   const draw = () => {
     const pool = rels ? itemsOf([...pick]).filter(x => pick.size) : itemsOf([...sel]), chip = (k, v, t, dis) => `<button class="chip" data-k="${k}" data-v="${v}" aria-pressed="${c[k] == v}" ${dis ? 'disabled style="opacity:.35"' : ''}>${t}</button>`;
     if (m.sizes && pool.length < c.size) c.size = m.sizes.filter(s => s <= pool.length).pop() || 8;
-    const y = scrollY, bad = pool.length < (m.sizes ? 8 : 2) || (m.eras && false);
+    const y = ilk ? 0 : scrollY, bad = pool.length < (m.sizes ? 8 : 2) || (m.eras && false);
     screen(`${top(rels ? rels.name : m.name, 'oyna')}<p class="mut">${m.rule}</p>
     ${rels ? `<div class="opt"><h3>Neler yarışsın?</h3><div class="chips">${rels.subs.filter(s => db.subs[s].n).map(s => `<button class="chip" data-s="${esc(s)}" aria-pressed="${pick.has(s)}">${esc(db.subs[s].name)}</button>`).join('')}</div></div>` : ''}
     ${m.sizes ? `<div class="opt"><h3>Kaç katılımcı?</h3><div class="chips">${m.sizes.map(s => chip('size', s, s, pool.length < s)).join('')}</div></div>` : ''}
@@ -86,7 +87,7 @@ function setup(id, mainId) {
     ${m.names ? `<div class="opt"><h3>Oyuncular</h3><label for="n0">Birinci oyuncu</label><input class="fld" id="n0" maxlength="20" value="${esc(c.names[0])}" placeholder="Adın"><label for="n1">İkinci oyuncu</label><input class="fld" id="n1" maxlength="20" value="${esc(c.names[1])}" placeholder="Arkadaşının adı"></div><div class="opt"><h3>Arkadaşın yanında değil mi?</h3><div class="row" style="margin-top:0"><button class="btn" id="kodv">Yanıtla, kod gönder</button><button class="btn" id="koda">Gelen kodu gir</button></div></div>` : ''}
     ${m.cats === 'many' ? `<div class="opt"><h3>${sel.size ? `${sel.size} alt kategori seçili` : 'Bütün kategoriler oyunda'}</h3><input class="fld" id="ara" placeholder="Kategori ara" aria-label="Kategori ara" value="">${sel.size ? '<div class="row"><button class="btn" id="temiz">Seçimi temizle</button></div>' : ''}<div id="cg">${catGrid('many')}</div></div>` : ''}
     <div class="dock"><button class="btn a w" id="bas" ${bad ? 'disabled' : ''}>${icon('play')}${bad ? 'Daha fazla alt kategori seç' : 'Başla'}</button></div>`, { dock: 1 });
-    scrollTo(0, y);
+    scrollTo(0, y); ilk = false;
     app.querySelectorAll('[data-k]').forEach(b => (b.onclick = () => { names(); c[b.dataset.k] = isNaN(b.dataset.v) ? b.dataset.v : +b.dataset.v; draw(); }));
     app.querySelectorAll('[data-s]').forEach(b => (b.onclick = () => { const s = b.dataset.s; pick.has(s) ? pick.delete(s) : pick.add(s); draw(); }));
     const after = x => { if (x) return subPick(x, draw); keep(); draw(); };
@@ -149,7 +150,7 @@ function duel(host, p, onPick) {
   d.onpointerdown = e => { if (e.button) return; pid = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false; };
   d.onpointermove = e => { if (e.pointerId !== pid || done) return; const v = stack ? e.clientY - sy : e.clientX - sx; if (Math.abs(v) > 8 && !moved) { moved = true; try { d.setPointerCapture(pid); } catch { /* */ } } if (!moved) return; const m = Math.max(-46, Math.min(46, v * .5)); cards.forEach((c, i) => { const on = (v > 0) === !!i; c.style.transform = on ? (stack ? `translateY(${m}px)` : `translateX(${m}px)`) : `scale(${1 - Math.min(.06, Math.abs(v) / 900)})`; c.classList.toggle('hov', on && Math.abs(v) > 54); }); };
   const end = e => { if (e.pointerId !== pid) return; pid = null; const v = stack ? e.clientY - sy : e.clientX - sx; cards.forEach(c => { c.style.transform = ''; c.classList.remove('hov'); }); if (moved && Math.abs(v) > 54 && e.type === 'pointerup') choose(v > 0 ? 1 : 0); setTimeout(() => (moved = false), 0); };
-  d.onpointerup = end; d.onpointercancel = end;
+  d.onpointerup = end; d.onpointercancel = () => { pid = null; moved = false; cards.forEach(c => { c.style.transform = ''; c.classList.remove('hov'); }); };
   cards.forEach((c, i) => (c.onclick = () => { if (!moved) choose(i); }));
   return { choose, el: d, cards, stack };
 }

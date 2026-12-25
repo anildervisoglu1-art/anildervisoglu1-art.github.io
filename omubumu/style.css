@@ -27,7 +27,7 @@ body.oyun #app{padding-bottom:calc(env(safe-area-inset-bottom) + 10px);height:10
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.row .btn{flex:1 1 130px}
 section{margin-top:30px}section>h2{margin-bottom:12px}
 /* Düello */
-.duel{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:0 10px;touch-action:none}
+.duel{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:0 10px;touch-action:pan-y}
 .card{position:relative;display:flex;flex-direction:column;background:var(--s1);border-radius:var(--r);overflow:hidden;text-align:center;box-shadow:var(--sh);transition:transform .26s cubic-bezier(.2,.8,.3,1),opacity .26s;will-change:transform}
 .duel:not(.stack){grid-template-rows:1fr auto}.duel:not(.stack) .card{display:grid;grid-row:span 2;grid-template-rows:subgrid;gap:0}
 .card::after{content:"";position:absolute;inset:0;border-radius:inherit;border:0 solid var(--c);transition:border-width .12s;pointer-events:none}
@@ -100,3 +100,5 @@ details{border-bottom:1px solid var(--line)}summary{min-height:52px;display:flex
 @media(min-width:760px){.modes{grid-template-columns:repeat(4,1fr)}.mode.wide{grid-column:span 2}.cats{grid-template-columns:repeat(6,1fr)}.stage{gap:22px}.card strong{font-size:24px}.stage .duel:not(.stack){column-gap:18px}.stage .pic{--ar:.95}dialog{margin:auto;border-radius:26px}.two{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}#tabs{grid-template-columns:repeat(3,150px);justify-content:center}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}.big.flash{animation:none}}
 .acts.tek{grid-template-columns:minmax(0,160px);justify-content:center}
+
+.duel.stack{touch-action:none}
