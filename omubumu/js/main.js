@@ -40,8 +40,8 @@ function home() {
 }
 /** Basit oyun: alt kategoriye dokununca hemen başlar */
 function simple(id) {
-  const m = db.mains[id], size = () => settings.size || 16, subs = m.subs.filter(s => db.subs[s].n >= 4);
-  sheetBox(m.name, `<h3 style="margin-bottom:10px">Kaç seçenek yarışsın?</h3><div class="chips">${[8, 16, 32].map(n => `<button class="chip" data-n="${n}" aria-pressed="${size() === n}">${n}</button>`).join('')}</div>
+  const m = db.mains[id], size = () => settings.size || 0, subs = m.subs.filter(s => db.subs[s].n >= 4);
+  sheetBox(m.name, `<h3 style="margin-bottom:10px">Kaç seçenek yarışsın?</h3><div class="chips">${[0, 8, 16, 32].map(n => `<button class="chip" data-n="${n}" aria-pressed="${size() === n}">${n || 'Otomatik'}</button>`).join('')}</div>
   <div class="tbl" style="margin-top:18px">${subs.length > 1 ? `<button data-s="">${m.kapak || m.n ? th(cover(m)) : ''}<strong>Hepsinden karışık</strong>${icon('play')}</button>` : ''}${subs.map(s => `<button data-s="${esc(s)}">${th(subCover(s))}<strong>${esc(db.subs[s].name)}</strong>${icon('play')}</button>`).join('')}</div>`, d => {
     d.querySelectorAll('[data-n]').forEach(b => (b.onclick = () => { settings.size = +b.dataset.n; saveSettings(); d.querySelectorAll('[data-n]').forEach(x => x.setAttribute('aria-pressed', x === b)); }));
     d.querySelectorAll('[data-s]').forEach(b => (b.onclick = () => { closeSheet(); play(id, b.dataset.s ? [b.dataset.s] : m.subs.slice()); }));
@@ -49,7 +49,8 @@ function simple(id) {
 }
 const subCover = s => db.items.filter(x => x.sub === s).sort((a, b) => !!b.img - !!a.img || b.pop - a.pop)[0];
 function play(main, subs) {
-  const n = itemsOf(subs).length, size = [32, 16, 8, 4].find(k => k <= (settings.size || 16) && k <= n) || 2;
+  // Otomatik: 8-15 fotoğraflı kategoride 8'li oynanır, fotoğrafla simge karışmaz
+  const l = itemsOf(subs), n = l.length, ph = l.filter(x => x.img).length, want = settings.size || (ph >= 8 && ph < 16 ? 8 : 16), size = [32, 16, 8, 4].find(k => k <= want && k <= n) || 2;
   start('basit', { main, subs, size, title: subs.length === 1 ? db.subs[subs[0]].name : db.mains[main].name });
 }
 const cover = m => (m.kapak ? db.items.find(x => x.main === m.id && x.img?.s === m.kapak[0] && x.img.i === m.kapak[1]) : 0) || db.items.filter(x => x.main === m.id).sort((a, b) => b.pop - a.pop)[0];
