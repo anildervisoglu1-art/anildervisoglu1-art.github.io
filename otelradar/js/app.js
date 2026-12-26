@@ -1,5 +1,7 @@
 import * as C from './core.js';
 import { REGIONS, PROVINCES } from './regions.js';
+import { PROV, SPOTS } from './places.js';
+const AREAS = [...REGIONS, ...SPOTS];
 import { createMap } from './map.js';
 import { SKUS, ApiError, createApi } from './google.js';
 
@@ -138,7 +140,7 @@ const rate = (h) => (h.rating ? `<span class="rate">${star}<b>${C.fmtRating(h.ra
 const heartBtn = (h) => `<button class="round heart ${isFav(h.id) ? 'on' : ''}" data-act="fav" data-id="${esc(h.id)}" aria-pressed="${isFav(h.id)}" aria-label="Favorilere ekle: ${esc(h.name)}">${ic('heart')}</button>`;
 const cmpBtn = (h) => { const on = S.compare.includes(h.id); return `<button class="cmp ${on ? 'on' : ''}" data-act="cmp" data-id="${esc(h.id)}" aria-pressed="${on}">${ic(on ? 'check' : 'compare')}<span>${on ? 'Karşılaştırmada' : 'Karşılaştır'}</span></button>`; };
 const attr = (h) => (h.attributions?.length ? `<p class="fine">Kaynak: ${h.attributions.map((a) => (web(a.uri) ? `<a href="${esc(a.uri)}" target="_blank" rel="noopener">${esc(a.name)}</a>` : esc(a.name))).join(', ')}</p>` : '');
-const trustTag = (h) => { const t = C.trust(h); return t ? `<em class="tr ${{ Az: 'lo', Orta: 'mid', Yüksek: 'hi' }[t]}">Güven ${t.toLocaleLowerCase('tr-TR')}</em>` : ''; };
+const trustTag = (h) => { const t = C.trust(h); return t ? `<em class="tr ${{ 'Az yorum': 'lo', 'Yeterli yorum': 'mid', 'Çok yorum': 'hi' }[t]}">${t}</em>` : ''; };
 const tile = (h) => `<div class="tile ${h.rating >= 4.5 ? 'good' : ''}"><b>${C.fmtRating(h.rating)}</b>${h.rating ? star : ''}</div>`;
 function card(h) {
   if (!h.photos?.length) return flat(h);
@@ -173,19 +175,20 @@ async function scan(s, rect, no) {
     s.requests++; raw += d.raw;
     const ok = d.places.filter((h) => (!h.country || h.country === 'TR') && h.status !== 'CLOSED_PERMANENTLY');
     s.abroad += d.places.filter((h) => h.country && h.country !== 'TR').length;
-    ok.forEach(remember); s.hotels = C.mergeById(s.hotels, ok);
+    ok.forEach(remember); s.all = C.mergeById(s.all, ok);
+    const own = s.all.filter((h) => C.inProvince(h, s.il)); s.hotels = own.length ? own : s.all;
     token = d.next; paint();
     if (!token) break;
   }
   if (raw >= 60 || token) s.saturated.push(rect);
   return true;
 }
-async function runSearch({ label, rect, ref, fit = true, auto = false }) {
+async function runSearch({ label, rect, ref, il = null, fit = true, auto = false }) {
   const f = S.filters, q = queryFor(f), plus = C.needsPlus(f);
-  const key = JSON.stringify([q, plus, Object.values(rect).map((x) => +x.toFixed(4))]);
+  const key = JSON.stringify([q, plus, il, Object.values(rect).map((x) => +x.toFixed(4))]);
   const no = ++runNo;
   const hit = memo.get(key);
-  S.search = hit ? Object.assign(hit, { label, ref: ref ?? hit.ref }) : { key, label, rect, ref: ref ?? C.rectCenter(rect), q, plus, hotels: [], saturated: [], requests: 0, abroad: 0, loading: true, error: null };
+  S.search = hit ? Object.assign(hit, { label, ref: ref ?? hit.ref }) : { key, label, rect, ref: ref ?? C.rectCenter(rect), il, q, plus, all: [], hotels: [], saturated: [], requests: 0, abroad: 0, loading: true, error: null };
   const s = S.search;
   selectHotel(null);
   if (fit) fitMap(rect);
@@ -206,7 +209,7 @@ async function deepen() {
   s.loading = false; paint();
   if (no === runNo) toast(`${s.hotels.length - before} yeni otel bulundu.`);
 }
-const retry = () => { const s = S.search; if (s) runSearch({ label: s.label, rect: s.rect, ref: s.ref, fit: false }); };
+const retry = () => { const s = S.search; if (s) runSearch({ label: s.label, rect: s.rect, ref: s.ref, il: s.il, fit: false }); };
 const visible = () => (S.search ? C.sortHotels(C.applyFilters(S.search.hotels, S.filters), S.sort, refPoint()) : []);
 function filtersChanged() {
   store.set('filters', S.filters);
@@ -218,7 +221,7 @@ const needsNew = (f) => { const s = S.search; return !!s && (queryFor(f) !== s.q
 function pushRecent(r) { S.recents = [r, ...S.recents.filter((x) => x.label !== r.label)].slice(0, 8); store.set('recents', S.recents); renderHome(); }
 function goRegion(r, view = 'liste') {
   closeSheet(); pushRecent({ label: r.name, region: r.name });
-  runSearch({ label: r.name, rect: r.rect }); go(view);
+  runSearch({ label: r.name, rect: r.rect, ref: r.at }); go(view);
 }
 async function goPlace(id, label) {
   closeSheet();
@@ -230,14 +233,9 @@ async function goPlace(id, label) {
     runSearch({ label, rect, ref: { lat: p.lat, lng: p.lng } }); go('liste');
   } catch (e) { e.code === 'SETUP' ? setupSheet() : toast(e.message); }
 }
-async function goName(name) { // il adı: tek dokunuşla Google yer kaydına çözülür
-  closeSheet();
-  try {
-    const { items } = await api('suggest', { q: `${name} ili` });
-    const it = items.find((x) => C.norm(x.title) === C.norm(name)) ?? items.find((x) => !x.hotel);
-    if (!it) return toast(`${name} için konum bulunamadı.`);
-    goPlace(it.id, name);
-  } catch (e) { e.code === 'SETUP' ? setupSheet() : toast(e.message); }
+function goProvince(il) { // il sınırı ve merkezi uygulamada hazır: konum için Google isteği harcanmaz
+  closeSheet(); const p = PROV[il]; pushRecent({ label: `${il} ili`, il });
+  runSearch({ label: `${il} ili`, rect: p.rect, ref: p.at, il }); go('liste');
 }
 const askPosition = (o) => new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no, o));
 async function locate(then) {
@@ -500,7 +498,7 @@ async function renderCompare() {
   const rows = [
     ['Google puanı', { v: hs.map((h) => h.rating), t: hs.map((h) => (h.rating ? C.fmtRating(h.rating) : 'Bilinmiyor')) }],
     ['Yorum sayısı', { v: hs.map((h) => h.count), t: hs.map((h) => (h.count == null ? 'Bilinmiyor' : C.fmtCount(h.count))) }],
-    ['Güven', { v: hs.map((h) => ({ Az: 1, Orta: 2, Yüksek: 3 })[C.trust(h)] ?? null), t: hs.map((h) => C.trust(h) ?? 'Bilinmiyor') }],
+    ['Yorum miktarı', { v: hs.map((h) => ({ 'Az yorum': 1, 'Yeterli yorum': 2, 'Çok yorum': 3 })[C.trust(h)] ?? null), t: hs.map((h) => C.trust(h) ?? 'Bilinmiyor') }],
     [S.user ? 'Sana uzaklık' : 'Merkeze uzaklık', { v: hs.map((h) => C.distanceKm(ref, h)), t: hs.map((h) => C.fmtKm(C.distanceKm(ref, h)) ?? 'Bilinmiyor'), dir: 'min' }],
     ['Bölge', { t: hs.map((h) => place(h) || 'Bilinmiyor') }], ['Tür', { t: hs.map((h) => h.kind ?? 'Bilinmiyor') }],
     ['Çocuklara uygun', bool('child')], ['Ücretsiz otopark', bool('freeParking')], ['Evcil hayvan', bool('dogs')], ['Kahvaltı servisi', bool('breakfast')], ['Tekerlekli sandalye girişi', bool('wheelchair')],
@@ -516,7 +514,7 @@ async function renderCompare() {
     <div class="verdict"><p>${verdict}</p>${d?.unknown.length ? `<p class="fine">Bu otelde bilinmeyen: ${d.unknown.map(lab).join(', ')}. Bilinmeyen bilgi ne artı ne eksi sayılır.</p>` : ''}</div></section>
     ${bad.length ? `<p class="warn">${bad.length} otelin bilgisi alınamadı: ${esc(bad[0].error.message)} <button class="link" data-act="cmp-retry">Yeniden dene</button></p>` : ''}
     ${hs.length ? `<div class="tw"><table class="${hs.length < 4 ? 'fit' : ''}"><thead><tr><th></th>${hs.map((h) => `<th scope="col"><a href="#/otel/${esc(h.id)}">${esc(h.name)}</a><button class="link" data-act="cmp" data-id="${esc(h.id)}">Çıkar</button></th>`).join('')}</tr></thead><tbody>${shown.map(([n, r]) => { const b = r.v ? C.best(r.v, r.dir) : []; return `<tr class="${r.own ? 'own-r' : ''}"><th scope="row">${esc(n)}</th>${r.t.map((t, i) => `<td class="${b[i] ? 'best' : ''} ${t === 'Bilinmiyor' || t === 'Sorulmadı' ? 'un' : ''}">${esc(t)}${b[i] ? '<span class="vh"> avantajlı</span>' : ''}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>${empty.length ? `<button class="unk" data-act="cmp-unk" aria-expanded="${!!S.showUnk}"><span>${S.showUnk ? 'Bilinmeyen bilgiler açık' : `Hiçbir otelde bilinmeyen ${empty.length} bilgi gizli`}</span><b>${S.showUnk ? 'Gizle' : 'Göster'}</b></button>` : ''}` : ''}
-    ${LOGO}<p class="fine">Uygunluk yorumu ve güven etiketi OtelRadar'a, "Otele sor" cevapları sana aittir. Google değerlendirmesi değildir.</p></div>`;
+    ${LOGO}<p class="fine">Uygunluk yorumu ve yorum miktarı etiketi OtelRadar'a, "Otele sor" cevapları sana aittir. Google değerlendirmesi değildir.</p></div>`;
 }
 function toggleCompare(id) {
   if (S.compare.includes(id)) S.compare = S.compare.filter((x) => x !== id);
@@ -564,12 +562,12 @@ function suggest(v) {
       <h3>81 il</h3><div class="wrap">${PROVINCES.map((p) => `<button class="chip" data-act="prov" data-n="${p}">${p}</button>`).join('')}</div>`;
     box.scrollTop = 0; return;
   }
-  const reg = REGIONS.map((x, i) => ({ ...x, i })).filter((x) => starts(x.name)).slice(0, 4), prov = PROVINCES.filter(starts).slice(0, 4);
+  const reg = AREAS.map((x, i) => ({ ...x, i })).filter((x) => starts(x.name)).slice(0, 4), prov = PROVINCES.filter(starts).slice(0, 4);
   // Yeni yanıt gelene kadar, yazılanla hâlâ eşleşen eski öneriler ekranda kalır.
   const draw = (items, state) => {
     const areas = items.filter((x) => !x.hotel && !reg.some((g) => C.norm(g.name) === C.norm(x.title))), hotels = items.filter((x) => x.hotel);
     const g = (x) => line(x.hotel ? 'sug-hotel' : 'sug', `data-id="${esc(x.id)}" data-n="${esc(x.title)}"`, x.title, x.sub, x.hotel ? 'bed' : 'pin');
-    const own = [...reg.map((x) => line('region', `data-i="${x.i}"`, x.name, x.sub)), ...prov.filter((p) => !reg.some((x) => x.name === p)).map((p) => line('prov', `data-n="${p}"`, p, 'İl geneli', 'map'))];
+    const own = [...reg.map((x) => line('region', `data-i="${x.i}"`, x.name, x.sub)), ...prov.map((p) => line('prov', `data-n="${p}"`, p, 'İl geneli', 'map'))];
     if (own.length) own[0] = own[0].replace('<button ', '<button data-first ');
     box.innerHTML = `${own.length ? `<div class="lines">${own.join('')}</div>` : ''}${areas.length ? `<h3>Bölgeler</h3><div class="lines">${areas.map(g).join('')}</div>` : ''}${hotels.length ? `<h3>Oteller</h3><div class="lines">${hotels.map(g).join('')}</div>` : ''}${items.length ? LOGO : ''}
       <p class="state" role="status">${state === 'wait' && !items.length ? 'Aranıyor' : state === 'done' && !items.length && !own.length ? `"${esc(q)}" için yer bulunamadı. Yazımı kontrol et veya ilçe adını dene.` : state === 'short' && !own.length ? 'En az 3 harf yaz.' : ''}</p>${state?.message ? `<p class="warn">${esc(state.message)}</p>` : ''}`;
@@ -609,7 +607,7 @@ function drawFilters() {
   $('#f-count').addEventListener('change', (e) => { F.count = Math.round(C.parseNum(e.target.value.replace(/[.\s]/g, ''))); drawFilters(); });
 }
 const sortSheet = () => openSheet('Sırala', `<div class="lines">${Object.entries(SORTS).map(([k, t]) => `<button data-act="set-sort" data-id="${k}"><span>${t}${k === 'near' ? `<small>${S.user ? 'Konumuna göre' : 'Arama merkezine göre'}</small>` : ''}</span><i class="box ${S.sort === k ? 'on' : ''}">${S.sort === k ? ic('check') : ''}</i></button>`).join('')}<button disabled><span>En düşük fiyat, en yüksek fiyat<small>Fiyat kaynağı bağlanınca açılacak</small></span></button></div>`);
-const whySheet = () => openSheet('Önerilen sıralama', `<p>Az oyla alınan yüksek puan yanıltabilir. Bu yüzden her otele, sıralama sırasında <b>${C.PRIOR_WEIGHT} adet ${C.fmtRating(C.PRIOR_MEAN)}</b> puanlık sanal oy eklenmiş gibi hesap yapılır (Bayes ortalaması).</p><p>Çok değerlendirilen otelde bu ek oyların etkisi kaybolur, az değerlendirilen otel ise ortalamaya yaklaşır. Örneğin 20 değerlendirmeli 4,9'luk bir otel, 10.000 değerlendirmeli 4,8'lik otelin önüne geçemez.</p><p><b>Güven etiketi</b> yalnızca değerlendirme sayısına bakar: 100'den az ise az, 1.000'e kadar orta, üstü yüksek.</p><p>Kartta gördüğün puan her zaman Google'ın kendi puanıdır, değiştirilmez. Bu sıralama OtelRadar'a aittir, Google'ın değerlendirmesi değildir.</p>`, '<button class="btn wide" data-act="close">Anladım</button>');
+const whySheet = () => openSheet('Önerilen sıralama', `<p>Az oyla alınan yüksek puan yanıltabilir. Bu yüzden her otele, sıralama sırasında <b>${C.PRIOR_WEIGHT} adet ${C.fmtRating(C.PRIOR_MEAN)}</b> puanlık sanal oy eklenmiş gibi hesap yapılır (Bayes ortalaması).</p><p>Çok değerlendirilen otelde bu ek oyların etkisi kaybolur, az değerlendirilen otel ise ortalamaya yaklaşır. Örneğin 20 değerlendirmeli 4,9'luk bir otel, 10.000 değerlendirmeli 4,8'lik otelin önüne geçemez.</p><p><b>Yorum etiketi</b> otelin kalitesini değil, puanın kaç kişiye dayandığını söyler. 100'den az değerlendirme: Az yorum. 100 ile 999 arası: Yeterli yorum. 1.000 ve üstü: Çok yorum.</p><p>Kartta gördüğün puan her zaman Google'ın kendi puanıdır, değiştirilmez. Bu sıralama OtelRadar'a aittir, Google'ın değerlendirmesi değildir.</p>`, '<button class="btn wide" data-act="close">Anladım</button>');
 const limitSheet = () => openSheet('Sonuç sınırı', limits(S.search));
 function keySheet() {
   openSheet('Google anahtarını ekle', `<ol class="steps"><li><a href="https://developers.google.com/maps/billing-and-pricing/demo-key-setup" target="_blank" rel="noopener"><b>Google sayfasını aç</b></a> ve <b>Get a Demo Key</b> düğmesine dokun. Kart istemez.</li><li>Verilen anahtarı kopyala, buraya yapıştır.</li></ol>
@@ -643,10 +641,47 @@ async function aboutSheet() {
   openSheet('Kota ve veri', '<div class="skel"></div>');
   let u = ''; try { const d = await api('usage'); u = `<table class="use"><thead><tr><th>Bu ay</th><th>Kullanım</th><th>Sınır</th></tr></thead><tbody>${d.items.map((i) => `<tr><th scope="row">${i.label}</th><td>${C.fmtCount(i.used)}</td><td>${C.fmtCount(i.cap)}</td></tr>`).join('')}</tbody></table><p class="fine">${device ? 'Yalnızca bu cihazdaki kullanım sayılır.' : 'Sayaç sunucu yeniden kurulursa sıfırlanabilir.'} Kesin rakam Google Cloud'dadır.</p>`; } catch (e) { u = `<p class="warn">${esc(e.message)}</p>`; }
   if (!sheet.open) return;
-  openSheet('Kota ve veri', `${u}<div class="lines"><button data-act="auto-photo" aria-pressed="${S.autoPhoto}"><span>Kart fotoğraflarını otomatik yükle<small>Kapatınca fotoğraf kotası daha yavaş tükenir</small></span><i class="box ${S.autoPhoto ? 'on' : ''}">${S.autoPhoto ? ic('check') : ''}</i></button></div>${device ? '<button class="btn ghost wide" data-act="setup">Google anahtarını değiştir</button>' : ''}<p>Bu cihazda yalnızca Google yer kimlikleri, listelerin ve tercihlerin saklanır. Puan, yorum ve fotoğraflar her seferinde Google'dan alınır.</p><p class="fine"><a href="kosullar.html">Kullanım koşulları</a> · <a href="gizlilik.html">Gizlilik</a></p>`);
+  openSheet('Kota ve veri', `${u}<div class="lines"><button data-act="auto-photo" aria-pressed="${S.autoPhoto}"><span>Kart fotoğraflarını otomatik yükle<small>Kapatınca fotoğraf kotası daha yavaş tükenir</small></span><i class="box ${S.autoPhoto ? 'on' : ''}">${S.autoPhoto ? ic('check') : ''}</i></button></div>${device ? '<button class="btn ghost wide" data-act="setup">Google anahtarını değiştir</button>' : ''}<p class="fine">İl ve ilçe sınırları: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap katkıcıları</a></p><button class="btn ghost wide" data-act="check">81 il ve 70 yeri kontrol et</button><p>Bu cihazda yalnızca Google yer kimlikleri, listelerin ve tercihlerin saklanır. Puan, yorum ve fotoğraflar her seferinde Google'dan alınır.</p><p class="fine"><a href="kosullar.html">Kullanım koşulları</a> · <a href="gizlilik.html">Gizlilik</a></p>`);
 }
 function askCode() { if (sheet.open && $('[data-form="code"]')) return; openSheet('Erişim kodu', '<p>Bu uygulama kişisel kullanım için korunuyor.</p><form class="inline" data-form="code"><input name="c" type="password" required autocomplete="current-password" aria-label="Erişim kodu" placeholder="Erişim kodu"><button class="btn small">Gir</button></form>'); }
 const nameSheet = (title, form, val = '') => openSheet(title, `<form class="inline" data-form="${form}"><input name="n" maxlength="40" required value="${esc(val)}" aria-label="Liste adı" placeholder="Liste adı"><button class="btn small">Kaydet</button></form>`);
+
+/* ---------- canlı kontrol: her yer için tek istek, yalnızca sayılar saklanır ---------- */
+const CHECKS = {
+  il: { name: '81 il', list: () => PROVINCES.map((il) => ({ name: il, rect: PROV[il].rect, il })) },
+  yer: { name: '70 tatil yeri', list: () => AREAS.map((x) => ({ name: x.name, rect: x.rect })) },
+};
+let checking = null;
+const checkData = (k) => store.get('kontrol', {})[k] ?? {};
+function checkSheet() {
+  openSheet('Canlı kontrol', '<p>Her yer için Google\'a gerçek bir arama gönderir ve otel gelip gelmediğine bakar.</p><p class="fine">Her yer 1 istek harcar. Ücretsiz deneme anahtarının günlük sınırı 100 istek olduğu için ikisini farklı günlerde yap. Sınır dolarsa durur, ertesi gün kaldığı yerden sürer.</p><div id="chk"></div>', '', true);
+  drawCheck();
+}
+function drawCheck(note) {
+  const box = $('#chk'); if (!box) return;
+  box.innerHTML = Object.entries(CHECKS).map(([k, c]) => {
+    const list = c.list(), d = checkData(k), done = list.filter((x) => d[x.name]), bad = done.filter((x) => !d[x.name].n), ok = done.length - bad.length, on = checking === k;
+    return `<section class="chk"><h3>${c.name}</h3><progress max="${list.length}" value="${done.length}" aria-label="${c.name} ilerleme"></progress>
+      <p><b>${done.length} / ${list.length}</b> bakıldı. ${done.length ? `${ok} yerde otel geldi${bad.length ? `, ${bad.length} yerde gelmedi: ${bad.map((x) => esc(x.name)).join(', ')}` : ''}.` : ''}</p>
+      ${note && note.k === k ? `<p class="warn">${esc(note.m)}</p>` : ''}
+      ${done.length < list.length ? `<button class="btn wide" data-act="check-go" data-k="${k}" ${checking ? 'disabled' : ''}>${on ? 'Kontrol ediliyor' : done.length ? 'Kaldığı yerden sürdür' : `${c.name} kontrolünü başlat`}</button>` : `<button class="btn ghost wide" data-act="check-reset" data-k="${k}">Baştan kontrol et</button>`}
+      ${done.length ? `<details><summary>Tek tek sonuçlar</summary><ul>${done.map((x) => { const y = d[x.name]; return `<li class="${y.n ? '' : 'bad'}"><span>${esc(x.name)}</span><b>${y.n ? `${y.n}${y.more ? '+' : ''} otel` : 'Otel gelmedi'}</b></li>`; }).join('')}</ul></details>` : ''}</section>`;
+  }).join('');
+}
+async function runCheck(k) {
+  if (checking) return; checking = k; drawCheck(); let note = null;
+  for (const x of CHECKS[k].list()) {
+    if (checkData(k)[x.name]) continue;
+    if (!$('#chk') || !sheet.open) break; // ekran kapanınca istek harcanmaz
+    try {
+      const r = await api('search', { q: 'otel', rect: x.rect, plus: false });
+      const own = r.places.filter((h) => (!h.country || h.country === 'TR') && C.inProvince(h, x.il));
+      store.set('kontrol', { ...store.get('kontrol', {}), [k]: { ...checkData(k), [x.name]: { n: own.length, more: !!r.next } } }); drawCheck();
+    } catch (e) { note = { k, m: `${x.name} sırasında durdu. ${e.code === 'QUOTA' ? 'Bugünkü Google sınırı doldu, yarın sürdür.' : e.message}` }; break; }
+    await new Promise((o) => setTimeout(o, 250));
+  }
+  checking = null; drawCheck(note);
+}
 
 /* ---------- yönlendirme ---------- */
 const route = () => location.hash.split('/')[1] ?? '';
@@ -669,7 +704,7 @@ function show() {
   closeSheet();
   $$('.view').forEach((x) => { x.hidden = x.id !== `v-${v}`; });
   document.body.dataset.view = v; renderTabs();
-  if (v === 'home') renderHome(); if (v === 'list') renderList(); if (v === 'map') openMap();
+  if (v === 'home') renderHome(); if (r === 'kontrol') checkSheet(); if (v === 'list') renderList(); if (v === 'map') openMap();
   if (v === 'favs') renderFavs(); if (v === 'compare') renderCompare(); if (v === 'detail') renderDetail(decodeURIComponent(location.hash.split('/')[2] ?? ''));
 }
 window.addEventListener('hashchange', () => { depth++; show(); });
@@ -678,8 +713,8 @@ window.addEventListener('hashchange', () => { depth++; show(); });
 const setF = (o) => { S.filters = { ...S.filters, ...o }; filtersChanged(); };
 const A = {
   search: () => searchSheet(), close: closeSheet, near: nearby, setup: setupSheet, about: aboutSheet, filters: filterSheet, sort: sortSheet, why: whySheet, limit: limitSheet, retry, deepen: () => { closeSheet(); deepen(); },
-  region: (d) => goRegion(REGIONS[d.i]), prov: (d) => goName(d.n), sug: (d) => goPlace(d.id, d.n), 'sug-hotel': (d) => { closeSheet(); go(`otel/${d.id}`); },
-  recent: (d) => { const r = S.recents[d.i], g = REGIONS.find((x) => x.name === r.region); if (g) goRegion(g); else if (r.place) goPlace(r.place, r.label); },
+  region: (d) => goRegion(AREAS[d.i]), prov: (d) => goProvince(d.n), sug: (d) => goPlace(d.id, d.n), 'sug-hotel': (d) => { closeSheet(); go(`otel/${d.id}`); },
+  recent: (d) => { const r = S.recents[d.i], g = AREAS.find((x) => x.name === r.region); if (r.il) goProvince(r.il); else if (g) goRegion(g); else if (r.place) goPlace(r.place, r.label); },
   'clear-recents': () => { S.recents = []; store.set('recents', []); renderHome(); },
   preset: (d) => { const p = C.PRESETS.find((x) => x.id === d.id), on = S.filters.min === p.min && S.filters.count === p.count; setF(on ? { min: 0, count: 0 } : { min: p.min, count: p.count }); renderHome(); },
   family: () => { setF({ child: !S.filters.child }); renderHome(); },
@@ -690,6 +725,7 @@ const A = {
   'del-list': () => { const l = S.lists.find((x) => x.id === S.listId); openSheet('Listeyi sil', `<p>"${esc(l.name)}" listesi ve içindeki ${l.ids.length} kayıt silinecek.</p>`, '<button class="btn ghost" data-act="close">Vazgeç</button><button class="btn grow danger" data-act="del-ok">Listeyi sil</button>'); },
   'del-ok': () => { S.lists = S.lists.filter((l) => l.id !== S.listId); S.listId = 'all'; saveLists(); closeSheet(); renderFavs(); },
   'cmp-clear': () => { S.compare = []; store.set('compare', []); syncButtons(); }, 'cmp-unk': () => { S.showUnk = !S.showUnk; renderCompare(); },
+  check: () => checkSheet(), 'check-go': (d) => runCheck(d.k), 'check-reset': (d) => { store.set('kontrol', { ...store.get('kontrol', {}), [d.k]: {} }); drawCheck(); },
   weight: (d) => { S.weights[d.id] = ((S.weights[d.id] ?? 0) + 1) % 3; store.set('weights', S.weights); renderCompare(); }, 'cmp-retry': renderCompare,
   'set-sort': (d) => { S.sort = d.id; store.set('sort', S.sort); closeSheet(); $('#v-list').scrollTop = 0; paint(); },
   quick: (d) => { const v = d.v === 'true' ? true : +d.v, off = S.filters[d.k] === v; setF({ [d.k]: off ? (v === true ? false : 0) : v }); },

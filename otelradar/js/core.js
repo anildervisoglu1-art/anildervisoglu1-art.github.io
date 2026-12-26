@@ -94,6 +94,8 @@ export function moved(a, b) {
   return Math.abs(ca.lng - cb.lng) > w * 0.18 || Math.abs(ca.lat - cb.lat) > h * 0.18 || zoom < 0.62 || zoom > 1.6;
 }
 
+// İl aramasında çerçeveye giren komşu il otellerini ayırır. İl bilgisi olmayan otel elenmez.
+export const inProvince = (h, il) => !il || !h.il || norm(h.il).includes(norm(il));
 export const within = (o, i) => !!o && i.south >= o.south && i.north <= o.north && i.west >= o.west && i.east <= o.east;
 // En sık geçen ilçe: harita aramasına anlaşılır bir ad verir.
 export function areaName(list) {
@@ -111,8 +113,8 @@ export function cluster(points, radius) {
   return out;
 }
 
-// Yorum sayısına göre güven etiketi. OtelRadar'a aittir, Google puanını değiştirmez.
-export const trust = (h) => (!h.rating || h.count == null ? null : h.count < 100 ? 'Az' : h.count < 1000 ? 'Orta' : 'Yüksek');
+// Yorum miktarı etiketi. OtelRadar'a aittir, Google puanını değiştirmez.
+export const trust = (h) => (!h.rating || h.count == null ? null : h.count < 100 ? 'Az yorum' : h.count < 1000 ? 'Yeterli yorum' : 'Çok yorum');
 
 // Listenin başındaki üç öneri: her biri farklı bir nedenle seçilir, aynı otel iki kez çıkmaz.
 export function picks(list, ref) {
