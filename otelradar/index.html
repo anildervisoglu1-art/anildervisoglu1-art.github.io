@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OtelRadar</title>
+<meta name="description" content="Türkiye'deki otelleri Google Haritalar puanı ve değerlendirme sayısıyla bul, filtrele, karşılaştır.">
+<meta name="theme-color" content="#FAF9F6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="OtelRadar">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="views">
+  <section class="view" id="v-home"></section>
+  <section class="view" id="v-list" hidden></section>
+  <section class="view" id="v-map" hidden>
+    <div id="gmap"></div>
+    <div id="map-top"></div>
+    <div id="map-tools"></div>
+    <div id="map-cards" hidden></div>
+    <div id="map-msg" hidden></div>
+  </section>
+  <section class="view" id="v-favs" hidden></section>
+  <section class="view" id="v-compare" hidden></section>
+  <section class="view" id="v-detail" hidden></section>
+</main>
+<nav id="tabs" aria-label="Ana menü"></nav>
+<dialog id="sheet" class="sheet"><div id="sheet-in"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>OtelRadar için JavaScript gereklidir.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

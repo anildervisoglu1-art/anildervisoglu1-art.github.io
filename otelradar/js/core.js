@@ -1,0 +1,155 @@
+// Saf mantık: DOM ve ağ yok, testler doğrudan bunu çalıştırır.
+export const PRIOR_MEAN = 4.3;
+export const PRIOR_WEIGHT = 400;
+
+export const norm = (s) => String(s ?? '').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
+
+// Bayes ortalaması: yalnızca sıralamada kullanılır, ekranda puan olarak gösterilmez.
+export function rankScore(h) {
+  if (!h.rating || !h.count) return 0;
+  return (h.count * h.rating + PRIOR_WEIGHT * PRIOR_MEAN) / (h.count + PRIOR_WEIGHT);
+}
+
+export function distanceKm(a, b) {
+  if (!a || !b || a.lat == null || b.lat == null) return null;
+  const r = Math.PI / 180, x = (b.lat - a.lat) * r, y = (b.lng - a.lng) * r;
+  const s = Math.sin(x / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(y / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(s));
+}
+
+// Tür filtresi: Google'ın yer türü ya da işletmenin kendi adındaki açık ifade.
+export const KINDS = [
+  { id: 'resort', label: 'Resort', types: ['resort_hotel'], words: ['resort'] },
+  { id: 'butik', label: 'Butik otel', types: [], words: ['butik', 'boutique'] },
+  { id: 'tatilkoyu', label: 'Tatil köyü', types: [], words: ['tatil koyu', 'holiday village'] },
+  { id: 'termal', label: 'Termal otel', types: [], words: ['termal', 'thermal', 'kaplica'] },
+  { id: 'apart', label: 'Apart otel', types: ['extended_stay_hotel'], words: ['apart'] },
+  { id: 'bungalov', label: 'Bungalov', types: ['camping_cabin', 'cottage'], words: ['bungalov', 'bungalow'] },
+  { id: 'pansiyon', label: 'Pansiyon', types: ['guest_house', 'bed_and_breakfast', 'inn'], words: ['pansiyon', 'pension'] },
+];
+export function hasKind(h, id) {
+  const k = KINDS.find((x) => x.id === id);
+  if (!k) return false;
+  const n = norm(h.name);
+  return k.types.some((t) => h.types.includes(t)) || k.words.some((w) => n.includes(w));
+}
+
+export const PRESETS = [
+  { id: 'iyi', label: 'İyi', min: 4.3, count: 250 },
+  { id: 'cokiyi', label: 'Çok iyi', min: 4.5, count: 500 },
+  { id: 'mukemmel', label: 'Mükemmel', min: 4.6, count: 1000 },
+  { id: 'seckin', label: 'Seçkin', min: 4.7, count: 2500 },
+  { id: 'zirve', label: 'Zirve', min: 4.8, count: 5000 },
+];
+
+export const emptyFilters = () => ({ min: 0, count: 0, kinds: [], child: false, dogs: false, freeParking: false, phrase: '' });
+export const needsPlus = (f) => f.child || f.dogs || f.freeParking;
+export const activeCount = (f) => (f.min ? 1 : 0) + (f.count ? 1 : 0) + f.kinds.length + ['child', 'dogs', 'freeParking', 'phrase'].filter((k) => f[k]).length;
+
+export function applyFilters(list, f) {
+  return list.filter((h) => (!f.min || (h.rating != null && h.rating >= f.min))
+    && (!f.count || (h.count != null && h.count >= f.count))
+    && (!f.kinds.length || f.kinds.some((k) => hasKind(h, k)))
+    && (!f.child || h.child === true) && (!f.dogs || h.dogs === true) && (!f.freeParking || h.freeParking === true));
+}
+
+export function sortHotels(list, mode, ref) {
+  const name = (a, b) => a.name.localeCompare(b.name, 'tr');
+  const by = {
+    rec: (a, b) => rankScore(b) - rankScore(a),
+    rating: (a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.count ?? 0) - (a.count ?? 0),
+    count: (a, b) => (b.count ?? 0) - (a.count ?? 0),
+    near: (a, b) => (distanceKm(ref, a) ?? Infinity) - (distanceKm(ref, b) ?? Infinity) || 0,
+  }[mode];
+  return [...list].sort((a, b) => by(a, b) || name(a, b));
+}
+
+export function mergeById(old, more) {
+  const m = new Map(old.map((h) => [h.id, h]));
+  for (const h of more) m.set(h.id, { ...m.get(h.id), ...h });
+  return [...m.values()];
+}
+
+export function splitRect(r) {
+  const y = (r.south + r.north) / 2, x = (r.west + r.east) / 2;
+  return [
+    { south: r.south, west: r.west, north: y, east: x }, { south: r.south, west: x, north: y, east: r.east },
+    { south: y, west: r.west, north: r.north, east: x }, { south: y, west: x, north: r.north, east: r.east },
+  ];
+}
+export const rectCenter = (r) => ({ lat: (r.south + r.north) / 2, lng: (r.west + r.east) / 2 });
+export function rectAround(p, km) {
+  const y = km / 111.32, x = km / (111.32 * Math.cos(p.lat * Math.PI / 180));
+  return { south: p.lat - y, north: p.lat + y, west: p.lng - x, east: p.lng + x };
+}
+// Çok küçük (tek nokta) bölgeler için alanı en az km kadar genişletir.
+export function atLeast(r, km) {
+  const c = rectCenter(r), m = rectAround(c, km);
+  return { south: Math.min(r.south, m.south), north: Math.max(r.north, m.north), west: Math.min(r.west, m.west), east: Math.max(r.east, m.east) };
+}
+export function moved(a, b) {
+  if (!a) return true;
+  const w = a.east - a.west, h = a.north - a.south, ca = rectCenter(a), cb = rectCenter(b);
+  const zoom = (b.east - b.west) / w;
+  return Math.abs(ca.lng - cb.lng) > w * 0.18 || Math.abs(ca.lat - cb.lat) > h * 0.18 || zoom < 0.62 || zoom > 1.6;
+}
+
+// Ekran pikseline göre kümeleme. Öne çıkan otel kümenin çapası olur.
+export function cluster(points, radius) {
+  const out = [];
+  for (const p of points) {
+    const c = out.find((k) => Math.abs(k.x - p.x) < radius && Math.abs(k.y - p.y) < radius * 0.72);
+    if (c) c.items.push(p); else out.push({ x: p.x, y: p.y, items: [p] });
+  }
+  return out;
+}
+
+export const CRITERIA = [
+  { id: 'rating', label: 'Google puanı' }, { id: 'count', label: 'Değerlendirme sayısı' }, { id: 'near', label: 'Yakınlık' },
+  { id: 'child', label: 'Çocuklara uygun' }, { id: 'freeParking', label: 'Ücretsiz otopark' }, { id: 'dogs', label: 'Evcil hayvan' },
+];
+const clamp = (x) => Math.max(0, Math.min(1, x));
+function criterion(h, id, all, ref) {
+  if (id === 'rating') return h.rating ? clamp((h.rating - 3.5) / 1.5) : null;
+  if (id === 'count') return h.count ? clamp(Math.log10(h.count) / Math.log10(20000)) : null;
+  if (id === 'near') {
+    const d = distanceKm(ref, h); if (d == null) return null;
+    const max = Math.max(...all.map((x) => distanceKm(ref, x) ?? 0));
+    return max ? 1 - d / max : 1;
+  }
+  return h[id] == null ? null : +h[id];
+}
+// Önceliklere göre uygunluk. Bilinmeyen bilgi nötr (0,5) sayılır ve ayrıca bildirilir.
+export function decide(hotels, weights, ref) {
+  const ids = CRITERIA.map((c) => c.id).filter((id) => weights[id] > 0);
+  if (hotels.length < 2 || !ids.length) return null;
+  const rows = hotels.map((h) => {
+    const parts = ids.map((id) => ({ id, v: criterion(h, id, hotels, ref), w: weights[id] }));
+    const total = parts.reduce((s, p) => s + p.w, 0);
+    return { h, parts, score: parts.reduce((s, p) => s + (p.v ?? 0.5) * p.w, 0) / total };
+  }).sort((a, b) => b.score - a.score);
+  const [a, b] = rows;
+  const lead = ids.filter((id) => {
+    const mine = a.parts.find((p) => p.id === id).v, other = b.parts.find((p) => p.id === id).v;
+    return mine != null && mine > (other ?? 0.5) + 0.001;
+  });
+  const behind = ids.filter((id) => {
+    const mine = a.parts.find((p) => p.id === id).v, other = b.parts.find((p) => p.id === id).v;
+    return other != null && other > (mine ?? 0.5) + 0.001;
+  });
+  return { winner: a.h, second: b.h, close: a.score - b.score < 0.02, lead, behind, unknown: a.parts.filter((p) => p.v == null).map((p) => p.id) };
+}
+
+// Hangi sütunlar avantajlı? Hepsi eşitse kimse vurgulanmaz.
+export function best(values, dir = 'max') {
+  const known = values.filter((v) => v != null);
+  if (known.length < 2) return values.map(() => false);
+  const top = dir === 'max' ? Math.max(...known) : Math.min(...known);
+  if (known.every((v) => v === top)) return values.map(() => false);
+  return values.map((v) => v === top);
+}
+
+export const fmtRating = (r) => (r == null ? '–' : r.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+export const fmtCount = (n) => (n == null ? '–' : n.toLocaleString('tr-TR'));
+export const fmtKm = (d) => (d == null ? null : d < 1 ? `${Math.max(10, Math.round(d * 100) * 10)} m` : `${d.toLocaleString('tr-TR', { maximumFractionDigits: d < 10 ? 1 : 0 })} km`);
+export const parseNum = (s) => { const n = Number(String(s).trim().replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : 0; };
