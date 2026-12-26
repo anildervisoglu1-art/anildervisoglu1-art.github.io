@@ -239,15 +239,28 @@ async function goName(name) { // il adı: tek dokunuşla Google yer kaydına ç�
     goPlace(it.id, name);
   } catch (e) { e.code === 'SETUP' ? setupSheet() : toast(e.message); }
 }
-function locate() {
-  return new Promise((ok) => {
-    if (!navigator.geolocation) { toast('Tarayıcın konumu desteklemiyor.'); return ok(null); }
-    navigator.geolocation.getCurrentPosition((p) => {
-      S.user = { lat: p.coords.latitude, lng: p.coords.longitude }; M?.me(S.user); paint(); ok(S.user);
-    }, () => { toast('Konum alınamadı. Bölge arayarak ya da haritadan devam edebilirsin.'); ok(null); }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
-  });
+const askPosition = (o) => new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no, o));
+async function locate(then) {
+  if (!navigator.geolocation) { toast('Tarayıcın konumu desteklemiyor.'); return null; }
+  toast('Konumun alınıyor');
+  try {
+    let p;
+    try { p = await askPosition({ enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 }); } catch (e) {
+      if (e.code === 1) throw e; // izin yok: yeniden denemek işe yaramaz
+      p = await askPosition({ enableHighAccuracy: true, timeout: 20000, maximumAge: 600000 });
+    }
+    $('#toast').classList.remove('on');
+    S.user = { lat: p.coords.latitude, lng: p.coords.longitude }; M?.me(S.user); paint(); return S.user;
+  } catch (e) { $('#toast').classList.remove('on'); locationSheet(e.code === 1, then); return null; }
 }
-async function nearby() { closeSheet(); const p = await locate(); if (p) { runSearch({ label: 'Yakınımdaki oteller', rect: C.rectAround(p, 6), ref: p }); go('liste'); } }
+function locationSheet(denied, act) {
+  openSheet(denied ? 'Konum izni kapalı' : 'Konumun bulunamadı', `${denied ? `<p>Safari bu siteye konumunu vermiyor. iPhone'da açmak için:</p><ol class="steps">
+    <li><b>Ayarlar</b> uygulamasında <b>Gizlilik ve Güvenlik</b>, sonra <b>Konum Servisleri</b>'ni aç. En üstteki anahtar açık olmalı.</li>
+    <li>Aynı listede <b>Safari Web Siteleri</b>'ne dokun, <b>Uygulamayı Kullanırken</b>'i seç.</li>
+    <li>Buraya dönüp yeniden dene. Safari sorarsa <b>İzin Ver</b>'e dokun.</li></ol>` : '<p>İzin açık ama telefonun konumunu bulamadı. Kapalı alanda veya zayıf sinyalde olabilir. Biraz bekleyip yeniden dene.</p>'}<p class="fine">Konum vermeden de bölge arayabilir ya da haritayı kullanabilirsin.</p>`,
+  `<button class="btn ghost" data-act="search">Bölge ara</button><button class="btn grow" data-act="${act}">Yeniden dene</button>`);
+}
+async function nearby() { closeSheet(); const p = await locate('near'); if (p) { runSearch({ label: 'Yakınımdaki oteller', rect: C.rectAround(p, 6), ref: p }); go('liste'); } }
 
 /* ---------- Keşfet ---------- */
 function renderHome() {
@@ -678,7 +691,7 @@ const A = {
   area: () => { const r = lastRect; if (r.north - r.south > 8 || r.east - r.west > 12) return toast('Alan çok geniş. Biraz yakınlaş.'); runSearch({ label: 'Haritadaki alan', rect: r, fit: false, auto: true }); },
   'tap-search': () => { const p = tapped; runSearch({ label: 'Seçtiğim nokta', rect: C.rectAround(p, 3), ref: p, auto: true }); },
   'cards-on': () => { cardsOff = false; renderMapCards(); },
-  zin: () => M?.zoom(1), zout: () => M?.zoom(-1), me: async () => { const p = await locate(); if (p) M?.center(p, 13); }, 'map-retry': openMap,
+  zin: () => M?.zoom(1), zout: () => M?.zoom(-1), me: async () => { closeSheet(); const p = await locate('me'); if (p) M?.center(p, 13); }, 'map-retry': openMap,
   'on-map': async (d) => { const h = S.db.get(d.id); go('harita'); fitNext = C.rectAround(h, 1.5); const wait = setInterval(() => { if (M && route() === 'harita') { clearInterval(wait); if (fitNext) { M.fit(fitNext); fitNext = null; } selectHotel(d.id); } }, 120); setTimeout(() => clearInterval(wait), 15000); },
   back: (_d, _el, e) => { e.preventDefault(); if (depth > 0) { history.back(); depth = Math.max(0, depth - 2); } else go(''); },
   'det-retry': () => renderDetail(detId),
