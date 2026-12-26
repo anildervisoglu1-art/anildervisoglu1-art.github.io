@@ -313,7 +313,7 @@ function renderList() {
   if (s.error && !s.hotels.length) body = problem(s.error, 'retry');
   else if (!s.hotels.length && s.loading) body = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
   else if (!list.length && !s.loading) body = `<div class="empty-s"><h2>${s.hotels.length ? 'Bu filtrelere uyan otel yok' : 'Bu alanda otel bulunamadı'}</h2><p>${s.hotels.length ? `Bulunan ${s.hotels.length} otelin hiçbiri seçtiğin koşulları karşılamıyor.` : 'Daha geniş bir alan seç veya filtreleri gevşet.'}</p><button class="btn" data-act="${C.activeCount(S.filters) ? 'reset' : 'search'}">${C.activeCount(S.filters) ? 'Filtreleri temizle' : 'Başka bölge ara'}</button></div>${limits(s)}`;
-  else body = `<div class="src">${LOGO}${S.sort === 'rec' ? '<button class="link" data-act="why">Nasıl sıralanıyor?</button>' : ''}</div>${S.filters.phrase ? `<p class="fine note">"${esc(S.filters.phrase)}" ifadesi Google arama eşleşmesidir. Rezervasyondan önce otelden doğrula.</p>` : ''}${picksBox(list)}<div class="cards">${list.map(card).join('')}</div>${s.loading ? '<div class="skel"></div>' : limits(s)}${s.abroad && !s.loading ? `<p class="fine">Türkiye dışında kalan ${s.abroad} sonuç gösterilmedi.</p>` : ''}`;
+  else body = `<div class="src">${LOGO}${S.sort === 'rec' ? '<button class="link" data-act="why">Nasıl sıralanıyor?</button>' : ''}</div>${S.filters.phrase ? `<p class="fine note">"${esc(S.filters.phrase)}" ifadesi Google arama eşleşmesidir. Rezervasyondan önce otelden doğrula.</p>` : ''}${hiddenCount() ? `<div class="hidbar"><p>Seçtiğin filtre: ${esc(filterWords())}. <b>${hiddenCount()} otel gizli.</b></p><button class="link" data-act="reset">Hepsini göster</button></div>` : ''}${picksBox(list)}<div class="cards">${list.map(card).join('')}</div>${s.loading ? '<div class="skel"></div>' : limits(s)}${s.abroad && !s.loading ? `<p class="fine">Türkiye dışında kalan ${s.abroad} sonuç gösterilmedi.</p>` : ''}`;
   // Yüklenmiş fotoğraflar yeniden çizimde korunur.
   const kept = new Map($$('.ph[data-state="ok"]', el).map((p) => [p.dataset.photo, p]));
   el.innerHTML = `<div class="page">${head}${body}</div>`;
@@ -347,16 +347,25 @@ async function openMap() {
   mapBusy = false;
 }
 document.addEventListener('harita-yetki', () => { const m = $('#map-msg'); m.hidden = false; m.innerHTML = '<div class="empty-s"><h2>Google harita anahtarını reddetti</h2><p>"Maps JavaScript API" iznini, web sitesi kısıtını ve faturalandırmayı kontrol et.</p><button class="btn" data-act="setup">Kurulum adımları</button></div>'; });
+// Filtrelerin kaç oteli gizlediği her zaman görünür, tek dokunuşla geri gelir.
+const hiddenCount = () => (S.search && !S.search.loading ? S.search.hotels.length - visible().length : 0);
+function filterWords() {
+  const f = S.filters, w = [];
+  if (f.min) w.push(`${C.fmtRating(f.min)} ve üstü puan`);
+  if (f.count) w.push(`en az ${C.fmtCount(f.count)} değerlendirme`);
+  const o = C.activeCount(f) - w.length; if (o > 0) w.push(w.length ? `${o} filtre daha` : `${o} filtre`);
+  return w.join(', ');
+}
 function renderMapTop() {
   const s = S.search, list = visible(), tx = $('#map-top .tools')?.scrollLeft ?? 0;
   // Taranmış ve eksiksiz bir alanın içinde yakınlaşınca yeniden arama önerilmez.
   const show = M && lastRect && !s?.loading && C.moved(s?.rect, lastRect) && !(s && !s.saturated.length && !s.error && C.within(s.rect, lastRect));
-  let pill = '';
+  const hid = hiddenCount(); let pill = '';
   if (s?.loading) pill = `<span class="pill">${s.hotels.length} otel bulundu, sürüyor</span>`;
   else if (tapped) pill = `<button class="pill act" data-act="tap-search">${ic('pin')}Bu noktanın 3 km çevresinde ara</button>`;
   else if (show) pill = `<button class="pill act" data-act="area">${ic('search')}Bu alanda ara</button>`;
   else if (s?.saturated.length) pill = `<button class="pill" data-act="limit">60 sonuç sınırı, eksik olabilir ${ic('info')}</button>`;
-  $('#map-top').innerHTML = `<button class="searchbar" data-act="search">${ic('search')}<span class="${s ? 'has' : ''}">${s ? esc(s.label) : 'Bölge ara'}</span>${s ? `<small>${list.length} otel</small>` : ''}</button>${toolbar()}<div class="pill-w">${pill}</div>`;
+  $('#map-top').innerHTML = `<button class="searchbar" data-act="search">${ic('search')}<span class="${s ? 'has' : ''}">${s ? esc(s.label) : 'Bölge ara'}</span>${s ? `<small>${hid ? `${list.length} / ${s.hotels.length}` : list.length} otel</small>` : ''}</button>${toolbar()}<div class="pill-w">${pill}${hid && list.length ? `<button class="pill hid" data-act="reset">Filtren ${hid} oteli gizliyor <b>Hepsini göster</b></button>` : ''}</div>`;
   $('#map-top .tools').scrollLeft = tx;
 }
 function renderMap() {
