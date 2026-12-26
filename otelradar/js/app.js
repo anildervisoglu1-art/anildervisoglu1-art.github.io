@@ -415,10 +415,9 @@ function paintDetail(h, partial) {
     <div class="two"><button class="btn ghost" data-act="on-map" data-id="${esc(h.id)}">${ic('map')}Haritada göster</button>${cmpBtn(h)}</div>
     ${partial ? '<div class="more"><div class="skel"></div></div>' : `<section><h2>Özellikler</h2><dl class="facts">${facts.map(([a, b]) => `<div><dt>${a}</dt><dd class="${b === 'Bilinmiyor' ? 'un' : ''}">${esc(b)}</dd></div>`).join('')}</dl><p class="fine">Google, otelin resmî yıldızını ve pansiyon tipini (ör. her şey dahil) API ile vermez. Bu yüzden tahmin edilmez.</p></section>
     <section id="ask"></section>
-    <section id="health"><h2>Yakındaki eczane ve hastane</h2><button class="btn ghost wide" data-act="health">En yakınları göster</button><p class="fine">2 Google isteği kullanır.</p></section>
     <section><h2>Google yorumları</h2>${h.reviews.length ? `<p class="sub">Google'ın alaka düzeyine göre sıraladığı ${h.reviews.length} yorum, özgün dilinde. Google yorumları doğrulamaz, belirlediği sahte içeriği kaldırır. ${C.fmtCount(h.count)} değerlendirmenin tamamını temsil etmez, bu yüzden konu analizi üretilmez.</p>${h.reviews.map((r) => `<article class="rev"><header>${web(r.photo) ? `<img src="${esc(r.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<div><b>${web(r.authorUri) ? `<a href="${esc(r.authorUri)}" target="_blank" rel="noopener">${esc(r.author)}</a>` : esc(r.author)}</b><span>${r.rating ? `${r.rating}/5 · ` : ''}${esc(r.when)}</span></div></header><p>${esc(r.text)}</p>${web(r.uri) ? `<a class="link" href="${esc(r.uri)}" target="_blank" rel="noopener">Google'da oku</a>` : ''}</article>`).join('')}<a class="btn ghost wide" href="${esc(maps)}" target="_blank" rel="noopener">Tüm yorumlar Google Maps'te</a>` : `<p class="sub">${S.cfg?.demo ? 'Deneme anahtarı yorum ve fotoğraf vermez.' : 'Google bu otel için yorum metni döndürmedi.'}</p>`}</section>`}${attr(h)}</div></div>`;
   $$('.ph[data-photo]', el).forEach((p) => { const k = keep.get(p.dataset.photo); if (k) p.replaceWith(k); });
-  if (!partial) { drawAsk(h.id); if (healthMemo.has(h.id)) drawHealth(h); }
+  if (!partial) { drawAsk(h.id); }
   const g = $('.gal', el); g.addEventListener('scroll', () => { const x = $('#gn'); if (x) x.textContent = Math.round(g.scrollLeft / g.clientWidth) + 1; }, { passive: true });
   watchPhotos(el);
 }
@@ -437,21 +436,6 @@ function drawAsk(id) {
     ${h?.phone ? `<a class="btn wide" href="tel:${esc((h.phoneIntl ?? h.phone).replace(/[^+\d]/g, ''))}">${ic('phone')}Oteli ara</a>` : ''}<p class="fine">Cevapların ve notun yalnızca bu cihazda saklanır.</p>`;
   $('#ask-note').addEventListener('input', (e) => setAnswers(id, { ...answers(id), note: e.target.value.trim() }));
 }
-const healthMemo = new Map(); // yalnızca bu oturumun belleği
-async function loadHealth() {
-  const h = S.full.get(detId), b = $('#health .btn'); if (!h || h.lat == null) return toast('Otelin konumu bilinmiyor.');
-  b.disabled = true; b.textContent = 'Aranıyor';
-  try {
-    const [p, k] = await Promise.all(['pharmacy', 'hospital'].map((t) => api(`health?type=${t}&lat=${h.lat}&lng=${h.lng}`)));
-    healthMemo.set(h.id, { p: p.items, k: k.items }); if (detId === h.id) drawHealth(h);
-  } catch (e) { b.disabled = false; b.textContent = 'Yeniden dene'; toast(e.message); }
-}
-function drawHealth(h) {
-  const m = healthMemo.get(h.id), box = $('#health'); if (!box || !m) return;
-  const g = (t, l) => `<h3>${t}</h3>${l.length ? `<div class="lines">${l.map((x) => `<a href="${esc(web(x.uri) ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.name)}&query_place_id=${encodeURIComponent(x.id)}`)}" target="_blank" rel="noopener"><span>${esc(x.name)}</span><b>${C.fmtKm(C.distanceKm(h, x)) ?? ''}</b></a>`).join('')}</div>` : '<p class="sub">Yakında kayıt bulunamadı.</p>'}`;
-  box.innerHTML = `<h2>Yakındaki eczane ve hastane</h2>${LOGO}${g('Eczane', m.p)}${g('Hastane', m.k)}<p class="fine">Uzaklıklar kuş uçuşudur. Nöbetçi olup olmadığını ve çalışma saatini arayarak doğrula.</p>`;
-}
-
 $('#v-detail').addEventListener('scroll', (e) => e.currentTarget.classList.toggle('sc', e.currentTarget.scrollTop > 200), { passive: true });
 
 /* ---------- favoriler ---------- */
@@ -698,7 +682,6 @@ const A = {
   'on-map': async (d) => { const h = S.db.get(d.id); go('harita'); fitNext = C.rectAround(h, 1.5); const wait = setInterval(() => { if (M && route() === 'harita') { clearInterval(wait); if (fitNext) { M.fit(fitNext); fitNext = null; } selectHotel(d.id); } }, 120); setTimeout(() => clearInterval(wait), 15000); },
   back: (_d, _el, e) => { e.preventDefault(); if (depth > 0) { history.back(); depth = Math.max(0, depth - 2); } else go(''); },
   'det-retry': () => renderDetail(detId),
-  health: loadHealth,
   ans: (d) => { const v = answers(detId), x = +d.x; if (v.a[d.q] === x) delete v.a[d.q]; else v.a[d.q] = x; setAnswers(detId, v); drawAsk(detId); },
   'q-del': (d) => { store.set('questions', store.get('questions', []).filter((q) => q !== d.q)); drawAsk(detId); },
   share: async () => { const h = S.db.get(detId), url = `${location.origin}${location.pathname}#/otel/${encodeURIComponent(detId)}`; try { if (navigator.share) await navigator.share({ title: h?.name ?? 'OtelRadar', url }); else { await navigator.clipboard.writeText(url); toast('Bağlantı kopyalandı.'); } } catch (e) { if (e.name !== 'AbortError') toast('Paylaşılamadı.'); } },
