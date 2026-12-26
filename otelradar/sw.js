@@ -1,5 +1,5 @@
 // Yalnızca uygulama kabuğu saklanır. Google verisi (/api/) hiçbir zaman önbelleğe alınmaz.
-const CACHE = 'otelradar-kabuk-v5';
+const CACHE = 'otelradar-kabuk-v6';
 const SHELL = ['/', '/style.css', '/js/app.js', '/js/core.js', '/js/regions.js', '/js/map.js', '/js/google.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon.svg', '/icons/google-maps.svg'].map((x) => new URL('.' + x, self.registration.scope).pathname);
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('otelradar-') && x !== CACHE).map((x) => caches.delete(x)))).then(() => self.clients.claim())));

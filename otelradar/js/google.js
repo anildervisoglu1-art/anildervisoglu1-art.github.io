@@ -5,6 +5,7 @@ export const SKUS = {
   searchPlus: { label: 'Özellikli arama', free: 1000, usd: 40, env: 'CAP_SEARCH_PLUS' },
   detail: { label: 'Favori kartı', free: 1000, usd: 20, env: 'CAP_DETAIL' },
   detailPlus: { label: 'Otel detayı', free: 1000, usd: 25, env: 'CAP_DETAIL_PLUS' },
+  nearby: { label: 'Yakındaki sağlık', free: 5000, usd: 32, env: 'CAP_NEARBY' },
   photo: { label: 'Fotoğraf', free: 1000, usd: 7, env: 'CAP_PHOTO' },
   suggest: { label: 'Yer önerisi', free: 10000, usd: 2.83, env: 'CAP_SUGGEST' },
   region: { label: 'Bölge konumu', free: 10000, usd: 5, env: 'CAP_REGION' },
@@ -180,6 +181,17 @@ export function createApi({ getKey, isDemo, take, usage, config, fetchImpl = (..
       const full = u.searchParams.get('full') === '1';
       const d = await google(full ? 'detailPlus' : 'detail', `/v1/places/${id}?languageCode=tr&regionCode=TR`, { mask: fields(full ? DETAIL : CARD).join(',') });
       return full ? toDetail(d) : toCard(d);
+    },
+
+    // Kuş uçuşu uzaklığa göre en yakın 3 eczane ya da hastane.
+    'GET /api/health': async (u) => {
+      const lat = Number(u.searchParams.get('lat') || NaN), lng = Number(u.searchParams.get('lng') || NaN), type = u.searchParams.get('type');
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || !['pharmacy', 'hospital'].includes(type)) throw new ApiError(400, 'BAD', 'Geçersiz istek.');
+      const d = await google('nearby', '/v1/places:searchNearby', {
+        method: 'POST', mask: 'places.id,places.displayName,places.location,places.googleMapsUri',
+        body: { includedTypes: [type], maxResultCount: 3, rankPreference: 'DISTANCE', languageCode: 'tr', regionCode: 'TR', locationRestriction: { circle: { center: { latitude: lat, longitude: lng }, radius: type === 'pharmacy' ? 10000 : 40000 } } },
+      });
+      return { items: (d.places ?? []).map((p) => ({ id: p.id, name: p.displayName?.text ?? '', lat: p.location?.latitude, lng: p.location?.longitude, uri: p.googleMapsUri ?? null })) };
     },
 
     'GET /api/photo': async (u) => {

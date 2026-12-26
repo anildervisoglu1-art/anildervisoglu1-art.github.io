@@ -111,6 +111,20 @@ export function cluster(points, radius) {
   return out;
 }
 
+// Yorum sayısına göre güven etiketi. OtelRadar'a aittir, Google puanını değiştirmez.
+export const trust = (h) => (!h.rating || h.count == null ? null : h.count < 100 ? 'Az' : h.count < 1000 ? 'Orta' : 'Yüksek');
+
+// Listenin başındaki üç öneri: her biri farklı bir nedenle seçilir, aynı otel iki kez çıkmaz.
+export function picks(list, ref) {
+  const out = [], add = (why, h) => { if (h && !out.some((x) => x.h.id === h.id)) out.push({ why, h }); };
+  const left = () => list.filter((h) => h.rating && !out.some((x) => x.h.id === h.id));
+  add('trust', sortHotels(left(), 'rec')[0]);
+  const top = out[0]?.h.rating ?? 0;
+  if (ref) add('near', sortHotels(left().filter((h) => h.count >= 50 && h.rating >= Math.max(4, top - 0.5)), 'near', ref)[0]);
+  add('count', sortHotels(left().filter((h) => h.rating >= 4), 'count')[0]);
+  return out.length === 3 ? out : [];
+}
+
 export const CRITERIA = [
   { id: 'rating', label: 'Google puanı' }, { id: 'count', label: 'Değerlendirme sayısı' }, { id: 'near', label: 'Yakınlık' },
   { id: 'child', label: 'Çocuklara uygun' }, { id: 'freeParking', label: 'Ücretsiz otopark' }, { id: 'dogs', label: 'Evcil hayvan' },
