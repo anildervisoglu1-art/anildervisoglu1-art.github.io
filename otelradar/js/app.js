@@ -137,12 +137,21 @@ const rate = (h) => (h.rating ? `<span class="rate">${star}<b>${C.fmtRating(h.ra
 const heartBtn = (h) => `<button class="round heart ${isFav(h.id) ? 'on' : ''}" data-act="fav" data-id="${esc(h.id)}" aria-pressed="${isFav(h.id)}" aria-label="Favorilere ekle: ${esc(h.name)}">${ic('heart')}</button>`;
 const cmpBtn = (h) => { const on = S.compare.includes(h.id); return `<button class="cmp ${on ? 'on' : ''}" data-act="cmp" data-id="${esc(h.id)}" aria-pressed="${on}">${ic(on ? 'check' : 'compare')}<span>${on ? 'Karşılaştırmada' : 'Karşılaştır'}</span></button>`; };
 const attr = (h) => (h.attributions?.length ? `<p class="fine">Kaynak: ${h.attributions.map((a) => (web(a.uri) ? `<a href="${esc(a.uri)}" target="_blank" rel="noopener">${esc(a.name)}</a>` : esc(a.name))).join(', ')}</p>` : '');
+const tile = (h) => `<div class="tile ${h.rating >= 4.5 ? 'good' : ''}"><b>${C.fmtRating(h.rating)}</b>${h.rating ? star : ''}</div>`;
 function card(h) {
+  if (!h.photos?.length) return flat(h);
   const meta = [h.kind, distText(h)].filter(Boolean).map(esc).join(' · ');
   return `<article class="card" data-hotel="${esc(h.id)}">${photo(h)}${heartBtn(h)}
     <div class="card-b"><h3><a href="#/otel/${esc(h.id)}">${esc(h.name)}</a></h3><p class="where">${esc(place(h) || 'Konum bilgisi yok')}</p>
     ${rate(h)}<div class="card-f"><span class="meta">${meta}</span>${cmpBtn(h)}</div>
     ${h.status === 'CLOSED_TEMPORARILY' ? '<p class="warn">Geçici olarak kapalı</p>' : ''}${attr(h)}</div></article>`;
+}
+// Fotoğrafı olmayan otel: boş görsel yerine puanı öne çıkaran sık kart.
+function flat(h) {
+  const meta = [h.kind, distText(h)].filter(Boolean).map(esc).join(' · ');
+  return `<article class="card flat" data-hotel="${esc(h.id)}">${tile(h)}<div class="card-b"><h3><a href="#/otel/${esc(h.id)}">${esc(h.name)}</a></h3>
+    <p class="cnt">${h.rating ? `${C.fmtCount(h.count)} değerlendirme` : 'Henüz Google puanı yok'}</p><p class="where">${esc(place(h) || 'Konum bilgisi yok')}</p><p class="meta">${meta}</p>
+    ${h.status === 'CLOSED_TEMPORARILY' ? '<p class="warn">Geçici olarak kapalı</p>' : ''}${attr(h)}${cmpBtn(h)}</div>${heartBtn(h)}</article>`;
 }
 const problem = (e, act) => `<div class="empty-s"><h2>${e.code === 'SETUP' ? 'Google bağlantısı bekleniyor' : 'Sonuçlar alınamadı'}</h2><p>${esc(e.message)}</p>${e.code === 'SETUP' ? '<button class="btn" data-act="setup">Kurulum adımları</button>' : `<button class="btn" data-act="${act}">Yeniden dene</button>`}</div>`;
 
@@ -169,7 +178,7 @@ async function scan(s, rect, no) {
   if (raw >= 60 || token) s.saturated.push(rect);
   return true;
 }
-async function runSearch({ label, rect, ref, fit = true }) {
+async function runSearch({ label, rect, ref, fit = true, auto = false }) {
   const f = S.filters, q = queryFor(f), plus = C.needsPlus(f);
   const key = JSON.stringify([q, plus, Object.values(rect).map((x) => +x.toFixed(4))]);
   const no = ++runNo;
@@ -181,7 +190,9 @@ async function runSearch({ label, rect, ref, fit = true }) {
   paint();
   if (hit) return;
   try { if (await scan(s, rect, no) === false) return; memo.set(key, s); } catch (e) { if (no !== runNo) return; s.error = e; if (s.hotels.length) toast(e.message); }
-  s.loading = false; paint();
+  s.loading = false;
+  if (auto && s.hotels.length) { const n = C.areaName(s.hotels); if (n) s.label = `${n} çevresi`; }
+  paint();
 }
 async function deepen() {
   const s = S.search; if (!s?.saturated.length || s.loading) return;
@@ -234,7 +245,7 @@ function locate() {
     }, () => { toast('Konum alınamadı. Bölge arayarak ya da haritadan devam edebilirsin.'); ok(null); }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
   });
 }
-async function nearby() { const p = await locate(); if (p) { runSearch({ label: 'Yakınımdaki oteller', rect: C.rectAround(p, 6), ref: p }); go('liste'); } }
+async function nearby() { closeSheet(); const p = await locate(); if (p) { runSearch({ label: 'Yakınımdaki oteller', rect: C.rectAround(p, 6), ref: p }); go('liste'); } }
 
 /* ---------- Keşfet ---------- */
 function renderHome() {
@@ -248,9 +259,9 @@ function renderHome() {
     </header>
     ${S.cfg && !S.cfg.placesReady ? `<button class="notice" data-act="setup">${ic('info')}<span><b>Google bağlantısı bekleniyor</b>Gerçek otelleri göstermek için API anahtarını ekle.</span>${ic('right')}</button>` : ''}
     ${S.recents.length ? `<section><div class="row-h"><h2>Son aramalarım</h2><button class="link" data-act="clear-recents">Temizle</button></div><div class="scroll">${S.recents.map((r, i) => `<button class="chip" data-act="recent" data-i="${i}">${ic('clock')}${esc(r.label)}</button>`).join('')}</div></section>` : ''}
-    <section><h2>Kalite eşiği</h2><p class="sub">Google puanı ve en az değerlendirme sayısı birlikte uygulanır.</p><div class="scroll">${presets}<button class="chip ${S.filters.child ? 'on' : ''}" data-act="family" aria-pressed="${S.filters.child}"><b>Bebekle tatil</b> çocuklara uygun</button></div></section>
-    <section><h2>Bölgeler</h2><ul class="regions">${REGIONS.map((r, i) => `<li><button data-act="region" data-i="${i}"><b>${r.name}</b><span>${r.sub}</span></button></li>`).join('')}</ul>
-      <button class="btn ghost wide" data-act="search">81 il ve tüm ilçeler</button></section>
+    <section><h2>Popüler bölgeler</h2><ul class="regions">${REGIONS.map((r, i) => (i > 9 ? '' : `<li><button data-act="region" data-i="${i}"><b>${r.name}</b><span>${r.sub}</span></button></li>`)).join('')}</ul>
+      <button class="btn ghost wide" data-act="search">Tüm bölgeler ve 81 il</button></section>
+    <section><h2>Ne kadar iyi olsun?</h2><p class="sub">Bir kez seç, bütün aramalarında geçerli olsun.</p><div class="scroll">${presets}<button class="chip ${S.filters.child ? 'on' : ''}" data-act="family" aria-pressed="${S.filters.child}"><b>Bebekle tatil</b> çocuklara uygun</button></div></section>
     <section><h2>Bir bölge seç, şöyle sırala</h2><div class="lines">
       <button data-act="top" data-sort="rating">${star}<span>En yüksek puanlı oteller</span>${ic('right')}</button>
       <button data-act="top" data-sort="count">${ic('chat')}<span>En çok değerlendirilen oteller</span>${ic('right')}</button>
@@ -260,7 +271,11 @@ function renderHome() {
 
 /* ---------- liste ---------- */
 const SORTS = { rec: 'Önerilen', rating: 'En yüksek Google puanı', count: 'En fazla değerlendirme', near: 'En yakın' };
-const toolbar = () => { const n = C.activeCount(S.filters); return `<div class="tools"><button class="tool ${n ? 'on' : ''}" data-act="filters">${ic('filter')}Filtrele${n ? ` (${n})` : ''}</button><button class="tool" data-act="sort">${ic('sort')}${SORTS[S.sort]}</button></div>`; };
+const QUICK = [['min', 4, '4,0+'], ['min', 4.5, '4,5+'], ['count', 100, '100+ yorum'], ['count', 500, '500+ yorum'], ['child', true, 'Çocuklara uygun']];
+const toolbar = () => {
+  const f = S.filters, n = C.activeCount(f);
+  return `<div class="tools"><button class="tool ${n ? 'on' : ''}" data-act="filters">${ic('filter')}Filtrele${n ? ` (${n})` : ''}</button><button class="tool" data-act="sort">${ic('sort')}${SORTS[S.sort]}</button>${QUICK.map(([k, v, t]) => `<button class="tool ${f[k] === v ? 'on' : ''}" data-act="quick" data-k="${k}" data-v="${v}" aria-pressed="${f[k] === v}">${t}</button>`).join('')}</div>`;
+};
 function limits(s) {
   if (s.loading) return '';
   if (!s.saturated.length) return s.error ? `<div class="limit"><p>${esc(s.error.message)} Liste eksik olabilir.</p><button class="btn small" data-act="retry">Yeniden dene</button></div>` : '';
@@ -271,7 +286,7 @@ function renderList() {
   const s = S.search, el = $('#v-list');
   if (!s) { el.innerHTML = `<div class="page"><div class="empty-s"><h2>Henüz arama yapmadın</h2><button class="btn" data-act="search">Bölge ara</button></div></div>`; return; }
   const list = visible();
-  const y = el.scrollTop;
+  const y = el.scrollTop, tx = $('.tools', el)?.scrollLeft ?? 0;
   const head = `<div class="top"><div class="top-r"><a class="round plain" href="#/" aria-label="Ana sayfaya dön">${ic('back')}</a><button class="title" data-act="search"><b>${esc(s.label)}</b><span>${s.loading ? `${s.hotels.length} otel bulundu, sürüyor` : `${list.length} otel${list.length !== s.hotels.length ? `, ${s.hotels.length} sonuç içinden` : ''}`}</span></button><a class="round plain" href="#/harita" aria-label="Haritada göster">${ic('map')}</a></div>${toolbar()}</div>`;
   let body;
   if (s.error && !s.hotels.length) body = problem(s.error, 'retry');
@@ -282,7 +297,7 @@ function renderList() {
   const kept = new Map($$('.ph[data-state="ok"]', el).map((p) => [p.dataset.photo, p]));
   el.innerHTML = `<div class="page">${head}${body}</div>`;
   $$('.ph[data-photo]', el).forEach((p) => { const k = kept.get(p.dataset.photo); if (k) p.replaceWith(k); });
-  el.scrollTop = y; watchPhotos(el);
+  el.scrollTop = y; $('.tools', el).scrollLeft = tx; watchPhotos(el);
 }
 let painting = false;
 function paint() { if (painting) return; painting = true; requestAnimationFrame(() => { painting = false; renderList(); renderMap(); }); }
@@ -300,7 +315,7 @@ async function openMap() {
   try {
     M = await createMap($('#gmap'), S.cfg.mapsKey, {
       onIdle: (r) => { lastRect = r; renderMapTop(); },
-      onTap: (p) => { if (selId) { selectHotel(null); return; } tapped = p; M.drop(p); renderMapTop(); },
+      onTap: (p) => { if (!$('#map-cards').hidden) { selId = null; group = null; cardsOff = true; M.select(null); renderMapCards(); return; } tapped = p; M.drop(p); renderMapTop(); },
       onPoi: async (id) => { try { const h = await details(id, false); if (h.types.includes('lodging')) selectHotel(id); else toast(`${h.name} bir konaklama tesisi olarak kayıtlı değil.`); } catch (e) { toast(e.message); } },
       onSelect: selectHotel,
     });
@@ -312,35 +327,46 @@ async function openMap() {
 }
 document.addEventListener('harita-yetki', () => { const m = $('#map-msg'); m.hidden = false; m.innerHTML = '<div class="empty-s"><h2>Google harita anahtarını reddetti</h2><p>"Maps JavaScript API" iznini, web sitesi kısıtını ve faturalandırmayı kontrol et.</p><button class="btn" data-act="setup">Kurulum adımları</button></div>'; });
 function renderMapTop() {
-  const s = S.search, show = M && lastRect && !s?.loading && C.moved(s?.rect, lastRect), list = visible();
+  const s = S.search, list = visible(), tx = $('#map-top .tools')?.scrollLeft ?? 0;
+  // Taranmış ve eksiksiz bir alanın içinde yakınlaşınca yeniden arama önerilmez.
+  const show = M && lastRect && !s?.loading && C.moved(s?.rect, lastRect) && !(s && !s.saturated.length && !s.error && C.within(s.rect, lastRect));
   let pill = '';
   if (s?.loading) pill = `<span class="pill">${s.hotels.length} otel bulundu, sürüyor</span>`;
   else if (tapped) pill = `<button class="pill act" data-act="tap-search">${ic('pin')}Bu noktanın 3 km çevresinde ara</button>`;
   else if (show) pill = `<button class="pill act" data-act="area">${ic('search')}Bu alanda ara</button>`;
   else if (s?.saturated.length) pill = `<button class="pill" data-act="limit">60 sonuç sınırı, eksik olabilir ${ic('info')}</button>`;
   $('#map-top').innerHTML = `<button class="searchbar" data-act="search">${ic('search')}<span class="${s ? 'has' : ''}">${s ? esc(s.label) : 'Bölge ara'}</span>${s ? `<small>${list.length} otel</small>` : ''}</button>${toolbar()}<div class="pill-w">${pill}</div>`;
+  $('#map-top .tools').scrollLeft = tx;
 }
 function renderMap() {
   renderMapTop();
   $('#map-tools').innerHTML = `<button class="round" data-act="zin" aria-label="Yakınlaştır">${ic('plus')}</button><button class="round" data-act="zout" aria-label="Uzaklaştır">${ic('minus')}</button><button class="round" data-act="me" aria-label="Konumuma git">${ic('locate')}</button><a class="round" href="#/liste" aria-label="Listeyi göster">${ic('list')}</a>`;
   const list = visible(); M?.setHotels(list);
-  if (selId) renderMapCards();
+  renderMapCards();
 }
-function mini(h) { return `<article class="mini" data-hotel="${esc(h.id)}">${photo(h)}<div class="mini-b"><h3><a href="#/otel/${esc(h.id)}">${esc(h.name)}</a></h3><p class="where">${esc([place(h), distText(h)].filter(Boolean).join(' · '))}</p>${rate(h)}<div class="mini-f">${cmpBtn(h)}${heartBtn(h)}</div></div></article>`; }
+function mini(h) { return `<article class="mini" data-hotel="${esc(h.id)}">${h.photos?.length ? photo(h) : tile(h)}<div class="mini-b"><h3><a href="#/otel/${esc(h.id)}">${esc(h.name)}</a></h3><p class="where">${esc([place(h), distText(h)].filter(Boolean).join(' · '))}</p>${h.photos?.length ? rate(h) : `<p class="cnt">${h.rating ? `${C.fmtCount(h.count)} değerlendirme` : 'Henüz Google puanı yok'}</p>`}<div class="mini-f">${cmpBtn(h)}${heartBtn(h)}</div></div></article>`; }
+let cardsOff = false, group = null;
 function renderMapCards() {
-  const box = $('#map-cards'); let list = visible();
-  if (!list.some((h) => h.id === selId) && S.db.has(selId)) list = [S.db.get(selId), ...list];
+  const box = $('#map-cards'), all = visible();
+  let list = group ? all.filter((h) => group.includes(h.id)) : all;
+  if (selId && !list.some((h) => h.id === selId) && S.db.has(selId)) list = [S.db.get(selId), ...list];
+  const on = !!M && list.length > 0 && !cardsOff;
+  document.body.classList.toggle('has-cards', on); box.hidden = !on;
+  const q = S.search, note = !M || on || !q || q.loading ? '' : all.length ? `<button class="pill" data-act="cards-on">${ic('list')}${all.length} oteli göster</button>`
+    : q.error ? `<button class="pill" data-act="${q.error.code === 'SETUP' ? 'setup' : 'retry'}">Sonuç alınamadı, yeniden dene</button>`
+      : q.hotels.length ? '<button class="pill" data-act="reset">Filtrelere uyan otel yok, temizle</button>' : '<span class="pill">Bu alanda otel bulunamadı</span>';
+  $('#map-show').innerHTML = note;
+  if (!on) { cardsKey = ''; return; }
   const key = list.map((h) => h.id).join();
-  box.hidden = false;
-  if (key !== cardsKey) { cardsKey = key; box.innerHTML = list.map(mini).join(''); }
-  const el = $$('.mini', box).find((x) => x.dataset.hotel === selId);
-  if (el) { box.dataset.auto = '1'; box.scrollLeft = el.offsetLeft - (box.clientWidth - el.clientWidth) / 2; setTimeout(() => { delete box.dataset.auto; watchPhotos(box); }, 250); }
+  if (key !== cardsKey) { cardsKey = key; box.innerHTML = list.map(mini).join(''); box.scrollLeft = 0; }
+  const el = selId && $$('.mini', box).find((x) => x.dataset.hotel === selId);
+  box.dataset.auto = '1';
+  if (el) box.scrollLeft = el.offsetLeft - (box.clientWidth - el.clientWidth) / 2;
+  setTimeout(() => { delete box.dataset.auto; watchPhotos(box); }, 250);
 }
-function selectHotel(id) {
-  selId = id; tapped = null; M?.drop(null);
-  document.body.classList.toggle('has-sel', !!id);
-  if (!id) { $('#map-cards').hidden = true; cardsKey = ''; M?.select(null); return renderMapTop(); }
-  M?.select(S.db.get(id)); renderMapTop(); renderMapCards();
+function selectHotel(id, ids = null) {
+  selId = id; group = ids; tapped = null; cardsOff = false; M?.drop(null);
+  M?.select(id ? S.db.get(id) : null); renderMapTop(); renderMapCards();
 }
 let scT;
 $('#map-cards').addEventListener('scroll', (e) => {
@@ -454,33 +480,54 @@ function openSheet(title, body, foot = '', full = false) {
   $('#sheet-in').innerHTML = `<div class="grab"></div><header><h2>${title}</h2><button class="round plain" data-act="close" aria-label="Kapat">${ic('close')}</button></header><div class="sheet-b">${body}</div>${foot ? `<footer>${foot}</footer>` : ''}`;
   sheet.classList.toggle('full', full); if (!sheet.open) sheet.showModal();
 }
-function closeSheet() { if (sheet.open) sheet.close(); }
+function closeSheet() { if (sheet.open) sheet.close(); if (finder.open) finder.close(); }
 sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSheet(); });
 let dragY = null;
 sheet.addEventListener('touchstart', (e) => { dragY = e.target.closest('.grab, header') ? e.touches[0].clientY : null; }, { passive: true });
 sheet.addEventListener('touchend', (e) => { if (dragY != null && e.changedTouches[0].clientY - dragY > 60) closeSheet(); dragY = null; });
 
-let sugT, sugNo = 0;
-function searchSheet(title = 'Nereye?') {
-  openSheet(title, `<div class="inp">${ic('search')}<input id="q" type="search" placeholder="İl, ilçe, tatil bölgesi veya otel" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="Bölge veya otel ara"></div><div id="sug"></div>`, '', true);
-  suggest(''); $('#q').focus();
-  $('#q').addEventListener('input', (e) => suggest(e.target.value));
-  $('#q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#sug [data-act]')?.click(); } });
+// Arama, üstten sabit tam ekran açılır: yazı kutusu hep yukarıda durur, klavye ekranı itmez.
+const finder = $('#finder'), vv = window.visualViewport;
+function fitFinder() { if (finder.open && vv) { finder.style.height = `${vv.height}px`; finder.style.top = `${vv.offsetTop}px`; } }
+vv?.addEventListener('resize', fitFinder); vv?.addEventListener('scroll', fitFinder);
+let sugT, sugNo = 0, sugLast = [];
+function searchSheet(title = '') {
+  closeSheet(); sugLast = [];
+  finder.innerHTML = `<div class="find-h"><button class="round plain" data-act="close" aria-label="Aramayı kapat">${ic('back')}</button><input id="q" type="search" placeholder="${title || 'İl, ilçe, tatil bölgesi veya otel'}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Bölge veya otel ara"></div><div id="sug"></div>`;
+  finder.style.height = finder.style.top = ''; finder.showModal(); suggest('');
+  const q = $('#q'); q.focus({ preventScroll: true }); fitFinder();
+  q.addEventListener('input', () => suggest(q.value));
+  q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const b = $('#sug [data-first]') ?? $('#sug [data-act="sug"], #sug [data-act="sug-hotel"]'); b ? b.click() : q.blur(); } });
+  $('#sug').addEventListener('touchmove', () => { if (document.activeElement === q) q.blur(); }, { passive: true });
 }
 function suggest(v) {
   const box = $('#sug'), q = v.trim(), n = C.norm(q); clearTimeout(sugT); const no = ++sugNo;
-  const reg = REGIONS.map((r, i) => ({ ...r, i })).filter((r) => !n || C.norm(r.name).startsWith(n));
-  const prov = PROVINCES.filter((p) => !n || C.norm(p).startsWith(n));
   const line = (act, d, t, s, i = 'pin') => `<button data-act="${act}" ${d}>${ic(i)}<span>${esc(t)}<small>${esc(s)}</small></span></button>`;
-  const local = `${reg.length ? `<div class="lines">${reg.slice(0, n ? 4 : 22).map((r) => line('region', `data-i="${r.i}"`, r.name, r.sub)).join('')}</div>` : ''}${prov.length ? `<h3>${n ? 'İl geneli' : '81 il'}</h3><div class="wrap">${prov.map((p) => `<button class="chip" data-act="prov" data-n="${p}">${p}</button>`).join('')}</div>` : ''}`;
-  box.innerHTML = local;
-  if (q.length < 3) return;
+  const starts = (t) => C.norm(t).split(' ').some((w) => w.startsWith(n)) || C.norm(t).startsWith(n);
+  if (!n) {
+    sugLast = [];
+    box.innerHTML = `<div class="lines">${line('near', '', 'Yakınımdaki oteller', 'Konumunu kullanır', 'locate')}</div>
+      ${S.recents.length ? `<h3>Son aramalar</h3><div class="lines">${S.recents.slice(0, 4).map((x, i) => `<button data-act="recent" data-i="${i}">${ic('clock')}<span>${esc(x.label)}</span></button>`).join('')}</div>` : ''}
+      <h3>Popüler bölgeler</h3><div class="wrap">${REGIONS.map((x, i) => `<button class="chip" data-act="region" data-i="${i}">${x.name}</button>`).join('')}</div>
+      <h3>81 il</h3><div class="wrap">${PROVINCES.map((p) => `<button class="chip" data-act="prov" data-n="${p}">${p}</button>`).join('')}</div>`;
+    box.scrollTop = 0; return;
+  }
+  const reg = REGIONS.map((x, i) => ({ ...x, i })).filter((x) => starts(x.name)).slice(0, 4), prov = PROVINCES.filter(starts).slice(0, 4);
+  // Yeni yanıt gelene kadar, yazılanla hâlâ eşleşen eski öneriler ekranda kalır.
+  const draw = (items, state) => {
+    const areas = items.filter((x) => !x.hotel && !reg.some((g) => C.norm(g.name) === C.norm(x.title))), hotels = items.filter((x) => x.hotel);
+    const g = (x) => line(x.hotel ? 'sug-hotel' : 'sug', `data-id="${esc(x.id)}" data-n="${esc(x.title)}"`, x.title, x.sub, x.hotel ? 'bed' : 'pin');
+    const own = [...reg.map((x) => line('region', `data-i="${x.i}"`, x.name, x.sub)), ...prov.filter((p) => !reg.some((x) => x.name === p)).map((p) => line('prov', `data-n="${p}"`, p, 'İl geneli', 'map'))];
+    if (own.length) own[0] = own[0].replace('<button ', '<button data-first ');
+    box.innerHTML = `${own.length ? `<div class="lines">${own.join('')}</div>` : ''}${areas.length ? `<h3>Bölgeler</h3><div class="lines">${areas.map(g).join('')}</div>` : ''}${hotels.length ? `<h3>Oteller</h3><div class="lines">${hotels.map(g).join('')}</div>` : ''}${items.length ? LOGO : ''}
+      <p class="state" role="status">${state === 'wait' && !items.length ? 'Aranıyor' : state === 'done' && !items.length && !own.length ? `"${esc(q)}" için yer bulunamadı. Yazımı kontrol et veya ilçe adını dene.` : state === 'short' && !own.length ? 'En az 3 harf yaz.' : ''}</p>${state?.message ? `<p class="warn">${esc(state.message)}</p>` : ''}`;
+  };
+  sugLast = sugLast.filter((x) => starts(x.title) || C.norm(x.title).includes(n));
+  if (q.length < 3) { draw(sugLast, 'short'); return; }
+  draw(sugLast, 'wait');
   sugT = setTimeout(async () => {
-    try {
-      const { items } = await api('suggest', { q }); if (no !== sugNo || !$('#sug')) return;
-      box.innerHTML = `${local}${items.length ? `<h3>${GM} önerileri</h3><div class="lines">${items.map((x) => line(x.hotel ? 'sug-hotel' : 'sug', `data-id="${esc(x.id)}" data-n="${esc(x.title)}"`, x.title, x.sub, x.hotel ? 'bed' : 'pin')).join('')}</div>` : local ? '' : '<p class="sub">Eşleşen yer bulunamadı.</p>'}`;
-    } catch (e) { if (no === sugNo && $('#sug')) box.insertAdjacentHTML('beforeend', `<p class="warn">${esc(e.message)}</p>`); }
-  }, 350);
+    try { const { items } = await api('suggest', { q }); if (no !== sugNo || !finder.open) return; sugLast = items; draw(items, 'done'); } catch (e) { if (no === sugNo && finder.open) draw(sugLast, e); }
+  }, 300);
 }
 
 let F;
@@ -582,12 +629,14 @@ const A = {
   'del-ok': () => { S.lists = S.lists.filter((l) => l.id !== S.listId); S.listId = 'all'; saveLists(); closeSheet(); renderFavs(); },
   weight: (d) => { S.weights[d.id] = ((S.weights[d.id] ?? 0) + 1) % 3; store.set('weights', S.weights); renderCompare(); }, 'cmp-retry': renderCompare,
   'set-sort': (d) => { S.sort = d.id; store.set('sort', S.sort); closeSheet(); $('#v-list').scrollTop = 0; paint(); },
+  quick: (d) => { const v = d.v === 'true' ? true : +d.v, off = S.filters[d.k] === v; setF({ [d.k]: off ? (v === true ? false : 0) : v }); },
   reset: () => setF(C.emptyFilters()),
   'f-pre': (d) => { const p = C.PRESETS.find((x) => x.id === d.v); F.min = p.min; F.count = p.count; drawFilters(); }, 'f-min': (d) => { F.min = +d.v; drawFilters(); }, 'f-count': (d) => { F.count = +d.v; drawFilters(); },
   'f-kind': (d) => { F.kinds = F.kinds.includes(d.v) ? F.kinds.filter((x) => x !== d.v) : [...F.kinds, d.v]; drawFilters(); }, 'f-bool': (d) => { F[d.v] = !F[d.v]; drawFilters(); }, 'f-phrase': (d) => { F.phrase = F.phrase === d.v ? '' : d.v; drawFilters(); },
   'f-reset': () => { F = C.emptyFilters(); drawFilters(); }, 'f-ok': () => { closeSheet(); $('#v-list').scrollTop = 0; setF(F); },
-  area: () => { const r = lastRect; if (r.north - r.south > 8 || r.east - r.west > 12) return toast('Alan çok geniş. Biraz yakınlaş.'); runSearch({ label: 'Haritadaki alan', rect: r, fit: false }); },
-  'tap-search': () => { const p = tapped; runSearch({ label: 'Seçtiğim nokta', rect: C.rectAround(p, 3), ref: p }); },
+  area: () => { const r = lastRect; if (r.north - r.south > 8 || r.east - r.west > 12) return toast('Alan çok geniş. Biraz yakınlaş.'); runSearch({ label: 'Haritadaki alan', rect: r, fit: false, auto: true }); },
+  'tap-search': () => { const p = tapped; runSearch({ label: 'Seçtiğim nokta', rect: C.rectAround(p, 3), ref: p, auto: true }); },
+  'cards-on': () => { cardsOff = false; renderMapCards(); },
   zin: () => M?.zoom(1), zout: () => M?.zoom(-1), me: async () => { const p = await locate(); if (p) M?.center(p, 13); }, 'map-retry': openMap,
   'on-map': async (d) => { const h = S.db.get(d.id); go('harita'); fitNext = C.rectAround(h, 1.5); const wait = setInterval(() => { if (M && route() === 'harita') { clearInterval(wait); if (fitNext) { M.fit(fitNext); fitNext = null; } selectHotel(d.id); } }, 120); setTimeout(() => clearInterval(wait), 15000); },
   back: (_d, _el, e) => { e.preventDefault(); if (depth > 0) { history.back(); depth = Math.max(0, depth - 2); } else go(''); },

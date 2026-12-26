@@ -21,6 +21,8 @@ export class ApiError extends Error {
 }
 
 const ID = /^[\w-]{10,400}$/;
+// Aramada işe yarayan yer türleri; market, durak gibi işletmeler önerilmez.
+const AREA = /^(locality|sublocality.*|neighborhood|administrative_area_.*|postal_town|natural_feature|colloquial_area|island|archipelago|beach|lake|mountain_peak|ski_resort|national_park|park|tourist_attraction|historical_landmark|airport|marina|geocode)$/;
 const PHOTO = /^places\/[\w-]{10,400}\/photos\/[\w-]{10,2000}$/;
 
 function component(p, type, key = 'longText') {
@@ -156,8 +158,8 @@ export function createApi({ getKey, isDemo, take, usage, config, fetchImpl = (..
       return {
         items: (data.suggestions ?? []).filter((s) => s.placePrediction).map(({ placePrediction: p }) => ({
           id: p.placeId, title: p.structuredFormat?.mainText?.text ?? '', sub: p.structuredFormat?.secondaryText?.text ?? '',
-          hotel: (p.types ?? []).includes('lodging'),
-        })),
+          hotel: (p.types ?? []).includes('lodging'), area: (p.types ?? []).some((t) => AREA.test(t)),
+        })).filter((x) => x.hotel || x.area),
       };
     },
 

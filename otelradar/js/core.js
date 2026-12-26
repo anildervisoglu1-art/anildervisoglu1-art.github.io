@@ -94,6 +94,13 @@ export function moved(a, b) {
   return Math.abs(ca.lng - cb.lng) > w * 0.18 || Math.abs(ca.lat - cb.lat) > h * 0.18 || zoom < 0.62 || zoom > 1.6;
 }
 
+export const within = (o, i) => !!o && i.south >= o.south && i.north <= o.north && i.west >= o.west && i.east <= o.east;
+// En sık geçen ilçe: harita aramasına anlaşılır bir ad verir.
+export function areaName(list) {
+  const n = new Map(); for (const h of list) { const k = h.ilce ?? h.il; if (k) n.set(k, (n.get(k) ?? 0) + 1); }
+  return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
 // Ekran pikseline göre kümeleme. Öne çıkan otel kümenin çapası olur.
 export function cluster(points, radius) {
   const out = [];
