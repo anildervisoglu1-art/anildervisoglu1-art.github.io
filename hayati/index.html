@@ -2976,7 +2976,7 @@ function save(fromLoad){
   if (sig === lastSig) return;
   lastSig = sig;
   S.v = Date.now();
-  try { localStorage.setItem('hg-state', JSON.stringify(S)); } catch(e) {}
+  try { localStorage.setItem('hg-state', JSON.stringify(S)); } catch(e) { if (!window.__lsWarn) { window.__lsWarn = 1; try { celebrate('', 'toast', 'Kayıt yeri doldu', 'Son değişiklik kaydedilemedi. Diğer › Yedek’ten yedek indir.', {icon:'leaf'}); } catch(_) {} } }
   dbQueue();
   const sv = document.getElementById('sv');
   if (!artifact) return;

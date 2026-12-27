@@ -8,7 +8,14 @@
   function parseJSON(t){
     t = String(t || '').trim(); try { return JSON.parse(t); } catch(e) {}
     var m = t.match(/```(?:json)?\s*([\s\S]*?)```/); if (m) { try { return JSON.parse(m[1]); } catch(e) {} }
-    var a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch(e) {} }
+    // ilk tam {…} bloğunu parantez sayarak bul (sonrasındaki metin bozmasın)
+    for (var a = t.indexOf('{'); a >= 0; a = t.indexOf('{', a + 1)) {
+      var dep = 0, str = false, esc = false;
+      for (var j = a; j < t.length; j++) { var ch = t[j];
+        if (str) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') str = false; continue; }
+        if (ch === '"') str = true; else if (ch === '{') dep++; else if (ch === '}') { dep--; if (!dep) { try { return JSON.parse(t.slice(a, j + 1)); } catch(e) {} break; } }
+      }
+    }
     throw { code: 'invalid_json', message: 'JSON bekleniyordu' };
   }
   async function json(prompt, o){
@@ -22,12 +29,14 @@
       content.push({ type: 'image', source: { type: 'base64', media_type: type, data: await b64(im) } });
     }
     content.push({ type: 'text', text: String(prompt) + '\n\nYanıtın yalnızca geçerli bir JSON nesnesi olsun; başka yazı ekleme.' });
+    var maxT = 3000;
+    for (var att = 0; att < 2; att++) {
     var resp;
     try {
       resp = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST', signal: o.signal,
         headers: { 'content-type': 'application/json', 'x-api-key': KEY, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-        body: JSON.stringify({ model: MODEL, max_tokens: 3000, messages: [{ role: 'user', content: content }] })
+        body: JSON.stringify({ model: MODEL, max_tokens: maxT, messages: [{ role: 'user', content: content }] })
       });
     } catch(e) {
       if (o.signal && o.signal.aborted) throw { code: 'cancelled' };
@@ -42,7 +51,10 @@
       throw { code: code, message: msg };
     }
     var text = (body && body.content || []).filter(function(c){ return c.type === 'text'; }).map(function(c){ return c.text; }).join('');
+    if (body && body.stop_reason === 'max_tokens') { if (att === 0) { maxT = 8000; continue; } }
     return parseJSON(text);
+    }
+    throw { code: 'invalid_json', message: 'yanıt yarım kaldı' };
   }
   var sample = { json: json, limits: function(){ return Promise.resolve({ images: true }); } };
   window.claude = { use: function(c){ return Promise.resolve(c === 'sample' ? sample : null); } };
