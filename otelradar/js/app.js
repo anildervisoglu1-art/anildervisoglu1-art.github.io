@@ -641,47 +641,10 @@ async function aboutSheet() {
   openSheet('Kota ve veri', '<div class="skel"></div>');
   let u = ''; try { const d = await api('usage'); u = `<table class="use"><thead><tr><th>Bu ay</th><th>Kullanım</th><th>Sınır</th></tr></thead><tbody>${d.items.map((i) => `<tr><th scope="row">${i.label}</th><td>${C.fmtCount(i.used)}</td><td>${C.fmtCount(i.cap)}</td></tr>`).join('')}</tbody></table><p class="fine">${device ? 'Yalnızca bu cihazdaki kullanım sayılır.' : 'Sayaç sunucu yeniden kurulursa sıfırlanabilir.'} Kesin rakam Google Cloud'dadır.</p>`; } catch (e) { u = `<p class="warn">${esc(e.message)}</p>`; }
   if (!sheet.open) return;
-  openSheet('Kota ve veri', `${u}<div class="lines"><button data-act="auto-photo" aria-pressed="${S.autoPhoto}"><span>Kart fotoğraflarını otomatik yükle<small>Kapatınca fotoğraf kotası daha yavaş tükenir</small></span><i class="box ${S.autoPhoto ? 'on' : ''}">${S.autoPhoto ? ic('check') : ''}</i></button></div>${device ? '<button class="btn ghost wide" data-act="setup">Google anahtarını değiştir</button>' : ''}<p class="fine">İl ve ilçe sınırları: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap katkıcıları</a></p><button class="btn ghost wide" data-act="check">81 il ve 70 yeri kontrol et</button><p>Bu cihazda yalnızca Google yer kimlikleri, listelerin ve tercihlerin saklanır. Puan, yorum ve fotoğraflar her seferinde Google'dan alınır.</p><p class="fine"><a href="kosullar.html">Kullanım koşulları</a> · <a href="gizlilik.html">Gizlilik</a></p>`);
+  openSheet('Kota ve veri', `${u}<div class="lines"><button data-act="auto-photo" aria-pressed="${S.autoPhoto}"><span>Kart fotoğraflarını otomatik yükle<small>Kapatınca fotoğraf kotası daha yavaş tükenir</small></span><i class="box ${S.autoPhoto ? 'on' : ''}">${S.autoPhoto ? ic('check') : ''}</i></button></div>${device ? '<button class="btn ghost wide" data-act="setup">Google anahtarını değiştir</button>' : ''}<p class="fine">İl ve ilçe sınırları: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap katkıcıları</a></p><p>Bu cihazda yalnızca Google yer kimlikleri, listelerin ve tercihlerin saklanır. Puan, yorum ve fotoğraflar her seferinde Google'dan alınır.</p><p class="fine"><a href="kosullar.html">Kullanım koşulları</a> · <a href="gizlilik.html">Gizlilik</a></p>`);
 }
 function askCode() { if (sheet.open && $('[data-form="code"]')) return; openSheet('Erişim kodu', '<p>Bu uygulama kişisel kullanım için korunuyor.</p><form class="inline" data-form="code"><input name="c" type="password" required autocomplete="current-password" aria-label="Erişim kodu" placeholder="Erişim kodu"><button class="btn small">Gir</button></form>'); }
 const nameSheet = (title, form, val = '') => openSheet(title, `<form class="inline" data-form="${form}"><input name="n" maxlength="40" required value="${esc(val)}" aria-label="Liste adı" placeholder="Liste adı"><button class="btn small">Kaydet</button></form>`);
-
-/* ---------- canlı kontrol: her yer için tek istek, yalnızca sayılar saklanır ---------- */
-const CHECKS = {
-  il: { name: '81 il', list: () => PROVINCES.map((il) => ({ name: il, rect: PROV[il].rect, il })) },
-  yer: { name: '70 tatil yeri', list: () => AREAS.map((x) => ({ name: x.name, rect: x.rect })) },
-};
-let checking = null;
-const checkData = (k) => store.get('kontrol', {})[k] ?? {};
-function checkSheet() {
-  openSheet('Canlı kontrol', '<p>Her yer için Google\'a gerçek bir arama gönderir ve otel gelip gelmediğine bakar.</p><p class="fine">Her yer 1 istek harcar. Ücretsiz deneme anahtarının günlük sınırı 100 istek olduğu için ikisini farklı günlerde yap. Sınır dolarsa durur, ertesi gün kaldığı yerden sürer.</p><div id="chk"></div>', '', true);
-  drawCheck();
-}
-function drawCheck(note) {
-  const box = $('#chk'); if (!box) return;
-  box.innerHTML = Object.entries(CHECKS).map(([k, c]) => {
-    const list = c.list(), d = checkData(k), done = list.filter((x) => d[x.name]), bad = done.filter((x) => !d[x.name].n), ok = done.length - bad.length, on = checking === k;
-    return `<section class="chk"><h3>${c.name}</h3><progress max="${list.length}" value="${done.length}" aria-label="${c.name} ilerleme"></progress>
-      <p><b>${done.length} / ${list.length}</b> bakıldı. ${done.length ? `${ok} yerde otel geldi${bad.length ? `, ${bad.length} yerde gelmedi: ${bad.map((x) => esc(x.name)).join(', ')}` : ''}.` : ''}</p>
-      ${note && note.k === k ? `<p class="warn">${esc(note.m)}</p>` : ''}
-      ${done.length < list.length ? `<button class="btn wide" data-act="check-go" data-k="${k}" ${checking ? 'disabled' : ''}>${on ? 'Kontrol ediliyor' : done.length ? 'Kaldığı yerden sürdür' : `${c.name} kontrolünü başlat`}</button>` : `<button class="btn ghost wide" data-act="check-reset" data-k="${k}">Baştan kontrol et</button>`}
-      ${done.length ? `<details><summary>Tek tek sonuçlar</summary><ul>${done.map((x) => { const y = d[x.name]; return `<li class="${y.n ? '' : 'bad'}"><span>${esc(x.name)}</span><b>${y.n ? `${y.n}${y.more ? '+' : ''} otel` : 'Otel gelmedi'}</b></li>`; }).join('')}</ul></details>` : ''}</section>`;
-  }).join('');
-}
-async function runCheck(k) {
-  if (checking) return; checking = k; drawCheck(); let note = null;
-  for (const x of CHECKS[k].list()) {
-    if (checkData(k)[x.name]) continue;
-    if (!$('#chk') || !sheet.open) break; // ekran kapanınca istek harcanmaz
-    try {
-      const r = await api('search', { q: 'otel', rect: x.rect, plus: false });
-      const own = r.places.filter((h) => (!h.country || h.country === 'TR') && C.inProvince(h, x.il));
-      store.set('kontrol', { ...store.get('kontrol', {}), [k]: { ...checkData(k), [x.name]: { n: own.length, more: !!r.next } } }); drawCheck();
-    } catch (e) { note = { k, m: `${x.name} sırasında durdu. ${e.code === 'QUOTA' ? 'Bugünkü Google sınırı doldu, yarın sürdür.' : e.message}` }; break; }
-    await new Promise((o) => setTimeout(o, 250));
-  }
-  checking = null; drawCheck(note);
-}
 
 /* ---------- yönlendirme ---------- */
 const route = () => location.hash.split('/')[1] ?? '';
@@ -704,7 +667,7 @@ function show() {
   closeSheet();
   $$('.view').forEach((x) => { x.hidden = x.id !== `v-${v}`; });
   document.body.dataset.view = v; renderTabs();
-  if (v === 'home') renderHome(); if (r === 'kontrol') checkSheet(); if (v === 'list') renderList(); if (v === 'map') openMap();
+  if (v === 'home') renderHome(); if (v === 'list') renderList(); if (v === 'map') openMap();
   if (v === 'favs') renderFavs(); if (v === 'compare') renderCompare(); if (v === 'detail') renderDetail(decodeURIComponent(location.hash.split('/')[2] ?? ''));
 }
 window.addEventListener('hashchange', () => { depth++; show(); });
@@ -725,7 +688,6 @@ const A = {
   'del-list': () => { const l = S.lists.find((x) => x.id === S.listId); openSheet('Listeyi sil', `<p>"${esc(l.name)}" listesi ve içindeki ${l.ids.length} kayıt silinecek.</p>`, '<button class="btn ghost" data-act="close">Vazgeç</button><button class="btn grow danger" data-act="del-ok">Listeyi sil</button>'); },
   'del-ok': () => { S.lists = S.lists.filter((l) => l.id !== S.listId); S.listId = 'all'; saveLists(); closeSheet(); renderFavs(); },
   'cmp-clear': () => { S.compare = []; store.set('compare', []); syncButtons(); }, 'cmp-unk': () => { S.showUnk = !S.showUnk; renderCompare(); },
-  check: () => checkSheet(), 'check-go': (d) => runCheck(d.k), 'check-reset': (d) => { store.set('kontrol', { ...store.get('kontrol', {}), [d.k]: {} }); drawCheck(); },
   weight: (d) => { S.weights[d.id] = ((S.weights[d.id] ?? 0) + 1) % 3; store.set('weights', S.weights); renderCompare(); }, 'cmp-retry': renderCompare,
   'set-sort': (d) => { S.sort = d.id; store.set('sort', S.sort); closeSheet(); $('#v-list').scrollTop = 0; paint(); },
   quick: (d) => { const v = d.v === 'true' ? true : +d.v, off = S.filters[d.k] === v; setF({ [d.k]: off ? (v === true ? false : 0) : v }); },
@@ -764,6 +726,7 @@ document.addEventListener('submit', async (e) => {
 });
 window.addEventListener('offline', () => toast('İnternet bağlantısı kesildi.'));
 
+localStorage.removeItem('or:kontrol'); // tek seferlik denetimden kalan kayıt
 async function start() {
   show();
   if (!device) { // yanında sunucu yoksa (statik barındırma) cihaz sürümüne geç
