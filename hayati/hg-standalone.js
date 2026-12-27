@@ -4,7 +4,7 @@
   var ls = { get: function(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }, set: function(k, v){ try { localStorage.setItem(k, v); } catch(e) {} }, del: function(k){ try { localStorage.removeItem(k); } catch(e) {} } };
   var hasKey = !!ls.get('hg-apikey'), imported = !!ls.get('hg-imported');
 
-  function card(html){ var d = document.createElement('div'); d.className = 'card'; d.innerHTML = html; return d; }
+  function card(html){ var d = document.createElement('div'); d.className = 'card'; d.style.marginBottom = '18px'; d.innerHTML = html; return d; }
   var diger = $('#s-diger'); if (!diger) return;
 
   // 1) Eski kayıtları getir
@@ -34,12 +34,12 @@
     });
     // Bugün sayfasına kısa hatırlatma
     var bg = $('#s-bugun');
-    if (bg) { var a = card('<b>📦 Eski kayıtların henüz gelmedi</b><p class="sub" style="margin:4px 0 0">Diğer sayfasında kodu yazıp tek dokunuşla getir.</p><a class="b" href="#diger" style="display:inline-block;margin-top:8px">Kayıtları getir →</a>'); a.style.borderColor = '#ffb020'; bg.insertBefore(a, bg.firstChild); }
+    if (bg) { var a = card('<b>📦 Eski kayıtların henüz gelmedi</b><p class="sub" style="margin:4px 0 0">Diğer sayfasında kodu yazıp tek dokunuşla getir.</p><button class="b" type="button" onclick="location.hash=\'#diger\'" style="margin-top:8px">Kayıtları getir →</button>'); a.style.borderColor = '#ffb020'; bg.insertBefore(a, bg.firstChild); }
   }
 
   // 2) Claude bağlantısı
   var c2 = card('<h2 style="margin-top:0">🤖 Claude bağlantısı</h2>' + (hasKey
-      ? '<p class="sub">Bağlı ✓ Yorumlar ve fotoğraf okuma çalışıyor. Her yorum, Claude hesabından küçük bir ücret düşer.</p><button class="b" id="hgkdel" type="button" style="margin-top:8px">Anahtarı kaldır</button>'
+      ? (ls.get('hg-keybad') ? '<p class="sub" style="color:#b3261e;font-weight:700">Anahtar geçersiz görünüyor; kaldırıp yeniden gir.</p>' : '') + '<p class="sub">Bağlı ✓ Yorumlar ve fotoğraf okuma çalışıyor. Her yorum, Claude hesabından küçük bir ücret düşer.</p><button class="b" id="hgkdel" type="button" style="margin-top:8px">Anahtarı kaldır</button>'
       : '<p class="sub">Öğün yorumları, Sor bana ve tansiyon aletinden fotoğrafla okuma için kendi Claude API anahtarını gir. Anahtarı console.anthropic.com adresinden alırsın; yalnızca bu telefonda saklanır. Anahtar olmadan da uygulamanın geri kalanı çalışır.</p>' +
         '<div style="display:flex;gap:8px;margin-top:10px"><input id="hgkey" type="password" autocomplete="off" placeholder="sk-ant-…" style="flex:1;min-width:0;font:inherit;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)"><button class="b" id="hgksave" type="button">Kaydet</button></div><p class="sub" id="hgkmsg" style="margin-top:8px"></p>'));
   diger.appendChild(c2);
@@ -51,7 +51,8 @@
     try {
       var r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': k, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 5, messages: [{ role: 'user', content: 'merhaba' }] }) });
       if (r.status === 401 || r.status === 403) { m.textContent = 'Anahtar geçersiz görünüyor.'; return; }
-      ls.set('hg-apikey', k); m.textContent = 'Bağlandı ✓ Açılıyor…'; setTimeout(function(){ location.reload(); }, 600);
+      if (!r.ok) { var bd = null; try { bd = await r.json(); } catch(_) {} var em = (bd && bd.error && bd.error.message) || ''; if (/credit balance|billing/i.test(em)) { m.textContent = 'Anahtar doğru ama Claude hesabında kredi yok. console.anthropic.com’dan kredi yükleyip tekrar kaydet.'; return; } }
+      ls.del('hg-keybad'); ls.set('hg-apikey', k); m.textContent = 'Bağlandı ✓ Açılıyor…'; setTimeout(function(){ location.reload(); }, 600);
     } catch(e) { m.textContent = 'Bağlantı yok; internet açıkken tekrar dene.'; }
   });
 

@@ -13,6 +13,7 @@
   }
   async function json(prompt, o){
     o = o || {};
+    try { if (localStorage.getItem('hg-keybad')) throw { code: 'auth', message: 'anahtar geçersiz' }; } catch(e) { if (e && e.code) throw e; }
     var content = [];
     var imgs = Array.isArray(o.images) ? o.images : (o.images ? [o.images] : []);
     for (var i = 0; i < imgs.length; i++) {
@@ -36,7 +37,8 @@
     if (!resp.ok) {
       var msg = body && body.error && body.error.message || ('HTTP ' + resp.status);
       var code = resp.status === 401 || resp.status === 403 ? 'auth' : resp.status === 429 ? 'rate_limited' : resp.status === 529 ? 'overloaded' : resp.status === 413 ? 'too_large' : resp.status === 400 ? (/image/i.test(msg) ? 'image_rejected' : 'invalid_request') : 'unknown';
-      if (/credit balance/i.test(msg)) { code = 'quota'; msg = 'usage limit reached: kredi bitti'; }
+      if (/credit balance|billing/i.test(msg)) code = 'credit';
+      if (code === 'auth') { try { localStorage.setItem('hg-keybad', '1'); } catch(e) {} }
       throw { code: code, message: msg };
     }
     var text = (body && body.content || []).filter(function(c){ return c.type === 'text'; }).map(function(c){ return c.text; }).join('');
