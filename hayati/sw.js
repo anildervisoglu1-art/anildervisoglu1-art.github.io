@@ -1,5 +1,5 @@
 // Uygulama kabuğu internet yokken de açılsın. Veriler telefonda (localStorage) durur; data.enc ve Claude istekleri önbelleğe alınmaz.
-const CACHE = 'hayati-kabuk-v4';
+const CACHE = 'hayati-kabuk-v5';
 const SHELL = ['./', 'index.html', 'claude-shim.js', 'hg-standalone.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png'].map((x) => new URL(x, self.registration.scope).pathname);
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('hayati-') && x !== CACHE).map((x) => caches.delete(x)))).then(() => self.clients.claim())));

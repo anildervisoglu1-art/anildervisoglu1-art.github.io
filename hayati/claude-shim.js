@@ -3,7 +3,7 @@
 (function(){
   var KEY = null; try { KEY = localStorage.getItem('hg-apikey'); } catch(e) {}
   if (!KEY) return; // anahtar yoksa uygulama Claude'suz çalışır
-  var MODEL = 'claude-sonnet-5-5';
+  var MODELS = ['claude-sonnet-5-6', 'claude-sonnet-5-5'], mi = 0; try { mi = Math.min(MODELS.length - 1, +(localStorage.getItem('hg-model') || 0)); } catch(e) {}
   function b64(blob){ return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(String(r.result).split(',')[1] || ''); }; r.onerror = rej; r.readAsDataURL(blob); }); }
   function parseJSON(t){
     t = String(t || '').trim(); try { return JSON.parse(t); } catch(e) {}
@@ -36,7 +36,7 @@
       resp = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST', signal: o.signal,
         headers: { 'content-type': 'application/json', 'x-api-key': KEY, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-        body: JSON.stringify({ model: MODEL, max_tokens: maxT, messages: [{ role: 'user', content: content }] })
+        body: JSON.stringify({ model: MODELS[mi], max_tokens: maxT, messages: [{ role: 'user', content: content }] })
       });
     } catch(e) {
       if (o.signal && o.signal.aborted) throw { code: 'cancelled' };
@@ -45,6 +45,7 @@
     var body = null; try { body = await resp.json(); } catch(e) {}
     if (!resp.ok) {
       var msg = body && body.error && body.error.message || ('HTTP ' + resp.status);
+      if ((resp.status === 404 || (resp.status === 400 && /model/i.test(msg))) && mi < MODELS.length - 1) { mi++; try { localStorage.setItem('hg-model', String(mi)); } catch(e) {} att--; continue; }
       var code = resp.status === 401 || resp.status === 403 ? 'auth' : resp.status === 429 ? 'rate_limited' : resp.status === 529 ? 'overloaded' : resp.status === 413 ? 'too_large' : resp.status === 400 ? (/image/i.test(msg) ? 'image_rejected' : 'invalid_request') : 'unknown';
       if (/credit balance|billing/i.test(msg)) code = 'credit';
       if (code === 'auth') { try { localStorage.setItem('hg-keybad', '1'); } catch(e) {} }

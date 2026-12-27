@@ -249,7 +249,7 @@ button.p{background:var(--sea);color:#fff;border-color:var(--sea)}
 .eattxt{margin:0 0 6px;font-size:16px;font-weight:600}.eatbox .ares{margin:8px 0 10px}
 .tl .eatwait{display:block;margin-top:4px;color:#2b8fb3!important;font-weight:700;font-size:13.5px}
 .decaf{padding:10px 12px;margin:0 0 6px;border-radius:12px;background:#fff4e0;color:#5a3a00}.decaf.on{background:#e3f5ec;color:#174d38}.decaf b{display:block;font-size:15px}.decaf small{display:block;font-size:13px;opacity:.9;margin-top:2px}
-.tl .ate{display:block;margin-top:4px;color:#1f7a5a!important;font-weight:700;font-size:14px}.tl .ate em{font-style:normal;font-size:11.5px;padding:1px 8px;margin-left:4px;vertical-align:1px}
+.tl .ate{display:block;margin-top:4px;color:light-dark(#1f7a5a,#7fd6ae)!important;font-weight:700;font-size:14px}.tl .ate em{font-style:normal;font-size:11.5px;padding:1px 8px;margin-left:4px;vertical-align:1px}
 .dayrep{border:2px solid #2b8fb3}.drhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.drhead h2{margin:0}
 .drnav{display:flex;align-items:center;gap:6px}.drnav span{font-weight:700;min-width:84px;text-align:center}.drnav button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:22px;line-height:1;cursor:pointer}.drnav button:disabled{opacity:.3}
 .drscore{display:flex;gap:14px;align-items:center;margin:14px 0}.drring{--p:0;flex:none;width:86px;height:86px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#1f7a5a calc(var(--p)*1%),var(--sea2) 0)}.drring>div{width:68px;height:68px;border-radius:50%;background:var(--card);display:grid;place-content:center;text-align:center}.drring b{font:900 28px/1 Outfit,sans-serif}.drring small{color:var(--mute);font-size:12px}
@@ -876,7 +876,7 @@ details.more[open]{padding-bottom:14px}details.more .card{margin-top:12px!import
         <tr><td><span class="chip c3">Yüksek</span></td><td class="n">135 / 85 ve üstü</td></tr>
         <tr><td><span class="chip c4">Acil sınır</span></td><td class="n">180 / 110 ve üstü</td></tr>
       </tbody></table>
-      <p class="sub" style="margin:8px 0 0"><b>Evde ölçülen değerlerde sınır 135/85'tir</b>; altı normaldir. Sınırlar Türk Hipertansiyon Uzlaşı Raporu 2025’e göre. Dışarıda yapılan tek seferlik ölçümlerde sınır 140/90'dır; evdeki ortalaman daha güvenilirdir.</p>
+      <p class="sub" style="margin:8px 0 0"><b>Evde ölçülen değerlerde sınır 135/85'tir</b>; altı normaldir. Sınırlar Türkiye’nin 2025 tansiyon uzlaşı raporuna göre. Dışarıda yapılan tek seferlik ölçümlerde sınır 140/90'dır; evdeki ortalaman daha güvenilirdir.</p>
       <div class="tip">İlk hedef: ev ölçümlerinin haftalık ortalaması 135/85'in altı. Uzun vadeli hedef: 130/80'in altı (büyük tansiyon 120–129 arası ideal).</div>
     </div>
   </div>
@@ -1700,7 +1700,7 @@ function wallWeek(){
 }
 function weekDays(){ const n = new Date(today + 'T12:00:00'), wd = (n.getDay() + 6) % 7, out = []; for (let k = 0; k < 7; k++) out.push(addDays(today, k - wd)); return out; }
 function foodsOn(dt){ const d = S.days[dt] || {}; return Object.values(d.eat || {}).map(e => (e.text || '') + ' ' + ((e.r && e.r.foods) || []).join(' ')).join(' ') + ' ' + (S.asks || []).filter(a => a.day === dt && a.mode === 'done').map(a => a.q).join(' '); }
-function bpCountOn(dt){ let am = 0, pm = 0; S.bp.forEach(r => { if (dkey(new Date(r.t)) !== dt) return; const h = new Date(r.t).getHours(); if (h < 12) am += (r.n || 1); else pm += (r.n || 1); }); return {am, pm}; }
+function bpCountOn(dt){ let am = 0, pm = 0; S.bp.forEach(r => { if (dkey(new Date(r.t)) !== dt) return; const h = new Date(r.t).getHours(); if (h < 12) am += (r.n || 1); else if (h >= 17) pm += (r.n || 1); }); return {am, pm}; }
 function goalsData(){
   const d = D(), g = gDay(today), H = new Date().getHours();
   let nt = null; try { nt = nutDay(today); } catch(_) {}

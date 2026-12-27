@@ -72,10 +72,10 @@
       if (!/^sk-ant-/.test(k)) { m.textContent = 'Anahtar “sk-ant-” ile başlamalı.'; return; }
       m.textContent = 'Deniyorum…';
       try {
-        var r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': k, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 5, messages: [{ role: 'user', content: 'merhaba' }] }) });
+        var r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': k, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: 'claude-sonnet-5-6', max_tokens: 5, messages: [{ role: 'user', content: 'merhaba' }] }) });
         if (r.status === 401 || r.status === 403) { m.textContent = 'Anahtar geçersiz görünüyor.'; return; }
         var note = 'Bağlandı ✓ Açılıyor…';
-        if (!r.ok) { var bd = null; try { bd = await r.json(); } catch(_) {} var em = (bd && bd.error && bd.error.message) || ''; if (/credit balance|billing/i.test(em)) { m.textContent = 'Anahtar doğru ama Claude hesabında kredi yok. console.anthropic.com’dan kredi yükleyip tekrar kaydet.'; return; } note = 'Kaydedildi. Claude şu an yoğun olduğu için denenemedi; ilk yorumda anlaşılır. Açılıyor…'; }
+        if (!r.ok) { var bd = null; try { bd = await r.json(); } catch(_) {} var em = (bd && bd.error && bd.error.message) || ''; if (/credit balance|billing/i.test(em)) { m.textContent = 'Anahtar doğru ama Claude hesabında kredi yok. console.anthropic.com’dan kredi yükleyip tekrar kaydet.'; return; } if (r.status !== 404 && !/model/i.test(em)) note = 'Kaydedildi. Claude şu an yoğun olduğu için denenemedi; ilk yorumda anlaşılır. Açılıyor…'; }
         ls.del('hg-keybad'); ls.set('hg-apikey', k); m.textContent = note; setTimeout(function(){ location.reload(); }, note.length > 30 ? 1800 : 600);
       } catch(e) { m.textContent = 'Bağlantı yok; internet açıkken tekrar dene.'; }
     });
