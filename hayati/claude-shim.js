@@ -1,0 +1,47 @@
+// Hayatı Güzelleştir · Claude bağlantısı (GitHub sürümü)
+// Kendi Claude API anahtarın bu telefonda saklanır (localStorage 'hg-apikey'); başka hiçbir yere gönderilmez, yalnızca api.anthropic.com'a gider.
+(function(){
+  var KEY = null; try { KEY = localStorage.getItem('hg-apikey'); } catch(e) {}
+  if (!KEY) return; // anahtar yoksa uygulama Claude'suz çalışır
+  var MODEL = 'claude-sonnet-5-5';
+  function b64(blob){ return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(String(r.result).split(',')[1] || ''); }; r.onerror = rej; r.readAsDataURL(blob); }); }
+  function parseJSON(t){
+    t = String(t || '').trim(); try { return JSON.parse(t); } catch(e) {}
+    var m = t.match(/```(?:json)?\s*([\s\S]*?)```/); if (m) { try { return JSON.parse(m[1]); } catch(e) {} }
+    var a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch(e) {} }
+    throw { code: 'invalid_json', message: 'JSON bekleniyordu' };
+  }
+  async function json(prompt, o){
+    o = o || {};
+    var content = [];
+    var imgs = Array.isArray(o.images) ? o.images : (o.images ? [o.images] : []);
+    for (var i = 0; i < imgs.length; i++) {
+      var im = imgs[i]; if (!im) continue;
+      var type = (im.type && /^image\/(jpeg|png|gif|webp)$/.test(im.type)) ? im.type : 'image/jpeg';
+      content.push({ type: 'image', source: { type: 'base64', media_type: type, data: await b64(im) } });
+    }
+    content.push({ type: 'text', text: String(prompt) + '\n\nYanıtın yalnızca geçerli bir JSON nesnesi olsun; başka yazı ekleme.' });
+    var resp;
+    try {
+      resp = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST', signal: o.signal,
+        headers: { 'content-type': 'application/json', 'x-api-key': KEY, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        body: JSON.stringify({ model: MODEL, max_tokens: 3000, messages: [{ role: 'user', content: content }] })
+      });
+    } catch(e) {
+      if (o.signal && o.signal.aborted) throw { code: 'cancelled' };
+      throw { code: navigator.onLine ? 'network' : 'offline', message: String(e && e.message || e) };
+    }
+    var body = null; try { body = await resp.json(); } catch(e) {}
+    if (!resp.ok) {
+      var msg = body && body.error && body.error.message || ('HTTP ' + resp.status);
+      var code = resp.status === 401 || resp.status === 403 ? 'auth' : resp.status === 429 ? 'rate_limited' : resp.status === 529 ? 'overloaded' : resp.status === 413 ? 'too_large' : resp.status === 400 ? (/image/i.test(msg) ? 'image_rejected' : 'invalid_request') : 'unknown';
+      if (/credit balance/i.test(msg)) { code = 'quota'; msg = 'usage limit reached: kredi bitti'; }
+      throw { code: code, message: msg };
+    }
+    var text = (body && body.content || []).filter(function(c){ return c.type === 'text'; }).map(function(c){ return c.text; }).join('');
+    return parseJSON(text);
+  }
+  var sample = { json: json, limits: function(){ return Promise.resolve({ images: true }); } };
+  window.claude = { use: function(c){ return Promise.resolve(c === 'sample' ? sample : null); } };
+})();
