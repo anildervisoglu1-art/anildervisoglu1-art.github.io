@@ -530,6 +530,15 @@ details.more[open]{padding-bottom:14px}details.more .card{margin-top:12px!import
 .unqb{display:flex;gap:6px;flex:none}.unqb button{border:1.5px solid #e0a25a;background:light-dark(#fff,#2a2216);color:light-dark(#7a4a00,#ffd08a);border-radius:20px;padding:6px 12px;font-weight:800;font-size:14px;min-height:36px}
 .unql li.ansd .unqb{opacity:.5}
 
+.olgenb{display:block;width:100%;margin-top:12px;background:linear-gradient(135deg,#1e7b5a,#2a8fa8)!important;color:#fff!important;border:0!important;font-weight:800}
+#olgenbox{margin-top:12px;display:flex;flex-direction:column;gap:12px}#olgenbox[hidden]{display:none}
+.ogb{border-radius:16px;padding:14px 16px;background:light-dark(#f3f8f7,#1b2b2e)}.ogb h3{margin:0 0 6px;font-size:17px}
+.ogb p{margin:6px 0 0;line-height:1.45}.ogavg{font-size:30px;font-weight:900;line-height:1.1}
+.ogt{width:100%;border-collapse:collapse;font-size:14px}.ogt td{padding:9px 4px;border-top:1px solid light-dark(#e1eaec,#2c3d40);vertical-align:top}.ogt tr:first-child td{border-top:0}
+.ogt td:first-child{font-weight:700;width:38%}.ogt small{display:block;color:var(--sub,#5b7179);font-weight:500;margin-top:2px}
+.ogc{display:inline-block;border-radius:20px;padding:3px 10px;font-weight:800;font-size:13px}
+.ogc.g{background:light-dark(#dff3ea,#1c3a2e);color:light-dark(#1e6b4d,#8fe3b8)}.ogc.y{background:light-dark(#fff1d6,#3d3219);color:light-dark(#8a5a00,#ffd27a)}.ogc.r{background:light-dark(#fde2e1,#43221f);color:light-dark(#a3261e,#ffaaa3)}
+.ogb ul{margin:6px 0 0;padding-left:20px}.ogb li{margin:4px 0;line-height:1.4}
 .olrep{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.olrep .b{flex:1 1 140px}
 #olpr{display:none}
 @media print{
@@ -906,6 +915,7 @@ details.more[open]{padding-bottom:14px}details.more .card{margin-top:12px!import
   <div class="card">
     <div class="day"><h2>Ölçümlerim</h2><a class="bplink" href="#tansiyon" data-bpgo="1" style="margin:0">＋ Yeni ölçüm</a></div>
     <div class="seg" role="group" aria-label="Dönem" style="margin-top:4px"><button class="b" data-ol="7" aria-pressed="false">7 gün</button><button class="b" data-ol="30" aria-pressed="true">30 gün</button><button class="b" data-ol="0" aria-pressed="false">Tümü</button></div>
+    <button class="b olgenb" type="button" id="olgen" aria-expanded="false">🩺 Genel durumu gör</button><div id="olgenbox" hidden></div>
     <div class="olrep"><button class="b" type="button" id="olprint">📄 PDF rapor</button><button class="b" type="button" id="olshare">📤 Yazı olarak paylaş</button></div>
     <div class="tiles" id="oltiles"><div class="tile"><small>Ölçüm kaydı</small><b>0</b><em>son 30 gün</em></div><div class="tile"><small>Ortalama</small><b>—</b><em>—</em></div><div class="tile"><small>Son ölçüm</small><b>—</b><em></em></div><div class="tile"><small>Nabız ort.</small><b>—</b><em>atım/dk</em></div></div>
   </div>
@@ -3846,6 +3856,61 @@ async function olPdf(){
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
   } catch(e) { try { celebrate('', 'toast', 'PDF hazırlanamadı', 'Bir kez daha dene; olmazsa “Yazı olarak paylaş”ı kullan.', {icon:'leaf'}); } catch(_) {} }
   finally { btn.disabled = false; btn.textContent = old; }
+}
+
+// ---------- Genel durum: dünya ve Türkiye kılavuzlarına göre ev ortalamasının yorumu ----------
+function olGeneral(){
+  const now = Date.now(), all = S.bp.slice().sort((a,b) => a.t-b.t);
+  if (!all.length) return '<div class="ogb"><p>Henüz ölçüm yok. Birkaç gün sabah ve akşam 2’şer ölçüm yap; genel durum buna göre çıkacak.</p></div>';
+  let base = all.filter(r => r.t >= now - 7*864e5); if (base.length < 3) base = all.slice(-6);
+  const f2 = []; base.forEach(r => { if (Array.isArray(r.r) && r.r.length) r.r.slice(0, 2).forEach(x => f2.push([+x[0], +x[1]])); else f2.push([r.s, r.d]); });
+  const s = Math.round(f2.reduce((a,x)=>a+x[0],0)/f2.length), d = Math.round(f2.reduce((a,x)=>a+x[1],0)/f2.length);
+  const days = new Set(base.map(r => dkey(new Date(r.t)))).size, pr = base.filter(r => r.p), pa = pr.length ? Math.round(pr.reduce((a,r)=>a+r.p,0)/pr.length) : 0;
+  const G = (t, c) => `<span class="ogc ${c}">${t}</span>`;
+  const tr = s >= 135 || d >= 85 ? G('Ev sınırının üstünde', 'r') : G('Normal · ev sınırı 135/85 altında', 'g');
+  const esc24 = s < 120 && d < 70 ? G('Yükselmemiş (ideal)', 'g') : s < 135 && d < 85 ? G('Yükselmiş (takip bölgesi)', 'y') : G('Yüksek', 'r');
+  const esh = s >= 135 || d >= 85 ? G('Yüksek', 'r') : G('Normal · yüksek tansiyon değil', 'g');
+  const aha = s < 120 && d < 80 ? G('Normal', 'g') : s < 130 && d < 80 ? G('Yükselmiş', 'y') : s < 135 && d < 85 ? G('Evre 1', 'y') : G('Evre 2', 'r');
+  const jsh = s < 115 && d < 75 ? G('Normal', 'g') : s < 125 && d < 75 ? G('Yüksek-normal', 'y') : s < 135 && d < 85 ? G('Yükselmiş', 'y') : G('Yüksek', 'r');
+  const rows = [
+    ['🇹🇷 Türkiye', 'Türk uzlaşı raporu 2025 · Sağlık Bakanlığı', tr],
+    ['🇪🇺 Avrupa (ESC 2024)', 'En sıkı Avrupa sınıflaması; ev: 120/70 · 135/85', esc24],
+    ['🇪🇺 Avrupa (ESH 2023)', 'Ev ölçümünde sınır 135/85', esh],
+    ['🇺🇸 ABD (AHA/ACC 2025)', 'Ev: 120/80 · 130/80 · 135/85', aha],
+    ['🇯🇵 Japonya (JSH 2019)', 'Ev: 115/75 · 125/75 · 135/85', jsh]
+  ];
+  const high = s >= 135 || d >= 85, ideal = s < 120 && d < 80, crisis = base.some(r => r.s >= 180 || r.d >= 110);
+  const exp = crisis ? ['Son ölçümlerin arasında 180/110 ve üstü bir değer var. Göğüs ağrısı, nefes darlığı, şiddetli baş ağrısı, görme bozukluğu, konuşma güçlüğü ya da uyuşma varsa hemen 112’yi ara. Belirti yoksa aynı gün bir sağlık uzmanına danış.']
+    : high ? ['Ev ortalaman 135/85’in üzerinde. Bu, kılavuzların çoğunda ev ölçümünde yüksek tansiyon sınırı sayılır.', 'Bir hafta boyunca sabah ve akşam 2’şer ölçüm yapıp ortalamayı netleştir ve bir sağlık uzmanıyla görüş.', 'Tuz (günde 5 g altı), haftada 150 dk tempolu yürüyüş ve haftada 3 gün duvar oturuşu en etkili adımlardır.']
+    : ideal ? ['Ev ortalaman bütün kılavuzlara göre normal; ideal aralıktasın.', 'Bu düzeni korumak için tuzu az tutmaya, harekete ve uykuna devam et. Yılda bir rutin kontrol yeterli.']
+    : ['Ev ortalaman Türkiye ve Avrupa kılavuzlarına göre yüksek tansiyon sınırının (135/85) altında; yani yüksek tansiyon değil.', 'ABD, Japonya ve ESC 2024 gibi daha sıkı sınıflamalar bu aralığı “normalin biraz üstü / takip bölgesi” sayar. Bu bir tanı değil; riskin 120’den itibaren yavaş yavaş arttığını gösteren erken bir uyarıdır.', 'Bu aralıkta önerilen şey yaşam tarzı adımlarıdır: tuzu günde 5 g’ın altında tutmak, haftada 150 dk tempolu yürüyüş, haftada 3 gün duvar oturuşu, potasyumdan zengin beslenme ve iyi uyku. Bu adımlarla büyük değer genellikle birkaç mmHg daha iner.', 'Ölçümleri sıkıştırma: 3–6 ayda bir, bir hafta boyunca sabah ve akşam 2’şer ölçüm almak yeterli. Yılda bir rutin kontrol iyi olur.'];
+  let st = []; try { st = olStatus().slice(1, 3); } catch(_) {}
+  const ai = HASAI ? '<button class="b" type="button" id="olgenai" style="width:100%;margin-top:10px">🤖 Claude’a ayrıntılı yorumlat</button><div id="olgenaiout"></div>' : '';
+  return `<div class="ogb"><h3>Ev ortalaman</h3><div class="ogavg">${s}/${d} <small style="font-size:15px;font-weight:600">mmHg</small></div>
+      <p class="sub" style="margin-top:4px">${base.length} oturum · ${days} gün · kılavuz usulü (her oturumun ilk 2 ölçümü)${pa ? ' · nabız ' + pa + ' (normal 60–100)' : ''}</p></div>
+    <div class="ogb"><h3>Kılavuzlara göre</h3><table class="ogt">${rows.map(r => `<tr><td>${r[0]}<small>${r[1]}</small></td><td>${r[2]}</td></tr>`).join('')}</table></div>
+    <div class="ogb"><h3>🩺 Uzman gözüyle yorum</h3><ul>${exp.concat(st).map(t => '<li>' + esc(t) + '</li>').join('')}</ul>
+      <p class="sub" style="font-size:12.5px">Bu yorum kılavuzlardaki sınırlara dayanır; kişisel bir değerlendirmenin yerini tutmaz.</p>${ai}</div>`;
+}
+document.getElementById('olgen').addEventListener('click', () => {
+  const box = document.getElementById('olgenbox'), b = document.getElementById('olgen'), open = box.hidden;
+  if (open) { box.innerHTML = olGeneral(); const ab = document.getElementById('olgenai'); if (ab) ab.addEventListener('click', olGenAI); }
+  box.hidden = !open; b.setAttribute('aria-expanded', String(open)); b.textContent = open ? '🩺 Genel durumu kapat' : '🩺 Genel durumu gör';
+});
+async function olGenAI(){
+  const ab = document.getElementById('olgenai'), out = document.getElementById('olgenaiout'); ab.disabled = true; ab.textContent = '⏳ Claude yorumluyor…';
+  try {
+    const now = Date.now(), rs = S.bp.filter(r => r.t >= now - 30*864e5).sort((a,b) => a.t-b.t).map(r => ({tarih: new Date(r.t).toLocaleString('tr-TR'), deger: r.s + '/' + r.d, nabiz: r.p || null, tekTek: Array.isArray(r.r) ? r.r.map(x => x[0] + '/' + x[1]) : null}));
+    let st = []; try { st = olStatus(); } catch(_) {}
+    const pr = 'Sen deneyimli bir kalp-damar sağlığı uzmanısın. Aşağıdaki EV tansiyon ölçümlerini dünya kılavuzlarına (ESC 2024, ESH 2023, AHA/ACC 2025, JSH 2019) ve Türkiye uzlaşı raporu 2025’e göre değerlendir. Kişi kaygılı; sakin, açık, sade Türkçe yaz; korkutma, iyi giden şeyleri öv. Kurallar: “doktor, hekim, eczacı, ilaç, hap, hastalık, hipertansiyon” kelimelerini KULLANMA (yerine “sağlık uzmanı”, “yüksek tansiyon” de). Ev ölçümünde sınır 135/85. Kılavuz usulü ortalamayı her oturumun ilk 2 ölçümüyle hesapla. Teşhis koyma.\n'
+      + 'Uygulamanın özeti: ' + JSON.stringify(st) + '\nSon 30 günün ölçümleri: ' + JSON.stringify(rs)
+      + '\nYalnızca şu JSON’u döndür: {"ozet":"2-3 cümle genel durum","noktalar":["kılavuzlara göre 3-5 madde"],"oneriler":["3-5 somut, kişiye özel adım"],"izlem":"ne sıklıkla ölçmeli, 1 cümle"}';
+    const x = await aiCall(pr, {tries: 2, timeout: 60000});
+    if (!x || !x.ozet) throw {code: 'invalid_json'};
+    const li = a => (Array.isArray(a) ? a : []).map(t => '<li>' + esc(String(t)) + '</li>').join('');
+    out.innerHTML = `<div class="ogb" style="margin-top:10px;background:light-dark(#fff,#142326)"><h3>🤖 Claude’un yorumu</h3><p>${esc(String(x.ozet || ''))}</p>${x.noktalar ? '<ul>' + li(x.noktalar) + '</ul>' : ''}${x.oneriler ? '<h3 style="margin-top:10px">Önerileri</h3><ul>' + li(x.oneriler) + '</ul>' : ''}${x.izlem ? '<p class="sub">' + esc(String(x.izlem)) + '</p>' : ''}</div>`;
+    ab.remove();
+  } catch(e) { ab.disabled = false; ab.textContent = '🤖 Claude’a ayrıntılı yorumlat'; out.innerHTML = '<p class="sub">' + esc(AIMSG((e && e.code) || 'x')) + '. Biraz sonra yeniden dene.</p>'; }
 }
 document.getElementById('olprint').addEventListener('click', olPdf);
 document.getElementById('olshare').addEventListener('click', olShare);
