@@ -530,6 +530,18 @@ details.more[open]{padding-bottom:14px}details.more .card{margin-top:12px!import
 .unqb{display:flex;gap:6px;flex:none}.unqb button{border:1.5px solid #e0a25a;background:light-dark(#fff,#2a2216);color:light-dark(#7a4a00,#ffd08a);border-radius:20px;padding:6px 12px;font-weight:800;font-size:14px;min-height:36px}
 .unql li.ansd .unqb{opacity:.5}
 
+.olrep{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.olrep .b{flex:1 1 140px}
+#olpr{display:none}
+@media print{
+  body.olprinting > *:not(#olpr){display:none!important}
+  body.olprinting{background:#fff!important;padding:0!important}
+  body.olprinting #olpr{display:block!important;color:#000;font:11pt/1.4 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  #olpr h1{font-size:18pt;margin:0 0 4pt}#olpr .m{color:#444;margin:0 0 12pt}
+  #olpr table{width:100%;border-collapse:collapse;margin:0 0 12pt}#olpr th,#olpr td{border:1px solid #bbb;padding:4pt 6pt;text-align:left;vertical-align:top}
+  #olpr th{background:#eef3f4}#olpr tr{break-inside:avoid}#olpr .sum td:first-child{width:45%;color:#333}
+  #olpr .foot{color:#444;font-size:9.5pt;margin-top:10pt}
+  @page{margin:14mm}
+}
 .bpcam2{margin-top:8px;border-style:solid}
 .bpcam{display:flex;align-items:center;justify-content:center;gap:8px;border:2px dashed light-dark(#4ea8de,#5bb8e8);background:light-dark(linear-gradient(90deg,#eaf6ff,#f3efff),linear-gradient(90deg,#16283a,#221c36));color:light-dark(#1f5f8b,#a8d8ff);border-radius:14px;padding:12px;font-weight:800;font-size:16px;margin:0 0 12px;min-height:52px;cursor:pointer;text-align:center}
 .bpcam input{position:absolute;opacity:0;width:1px;height:1px}
@@ -894,6 +906,7 @@ details.more[open]{padding-bottom:14px}details.more .card{margin-top:12px!import
   <div class="card">
     <div class="day"><h2>Ölçümlerim</h2><a class="bplink" href="#tansiyon" data-bpgo="1" style="margin:0">＋ Yeni ölçüm</a></div>
     <div class="seg" role="group" aria-label="Dönem" style="margin-top:4px"><button class="b" data-ol="7" aria-pressed="false">7 gün</button><button class="b" data-ol="30" aria-pressed="true">30 gün</button><button class="b" data-ol="0" aria-pressed="false">Tümü</button></div>
+    <div class="olrep"><button class="b" type="button" id="olprint">📄 Rapor · PDF / yazdır</button><button class="b" type="button" id="olshare">📤 Yazı olarak paylaş</button></div>
     <div class="tiles" id="oltiles"><div class="tile"><small>Ölçüm kaydı</small><b>0</b><em>son 30 gün</em></div><div class="tile"><small>Ortalama</small><b>—</b><em>—</em></div><div class="tile"><small>Son ölçüm</small><b>—</b><em></em></div><div class="tile"><small>Nabız ort.</small><b>—</b><em>atım/dk</em></div></div>
   </div>
   <div id="ollist" style="margin-top:18px"><div class="card"><p class="sub" style="margin:0">Bu dönemde ölçüm yok. <b>＋ Yeni ölçüm</b> ile ilk ölçümünü yaz.</p></div></div>
@@ -3679,6 +3692,55 @@ function olRender(){
         return `<div class="orow"><time>${pad(t.getHours())}:${pad(t.getMinutes())}</time><div><b>${Number(r.s)}/${Number(r.d)}</b> <span class="chip c${c[0]}">${c[1]}</span><em>${r.n>1?'Bu, '+Number(r.n)+' ölçümün ortalaması. Tek tek: '+esc(det):'Tek ölçüm'}${r.p?' · nabız '+Number(r.p):''}</em>${r.t === newestT ? `<em class="cnote c${c[0]}n">${esc(catNote(r.s,r.d))}</em>` : ''}</div><button class="x" data-oldel="${Number(r.t)}" aria-label="Ölçümü sil" style="${del?'color:var(--nar);font-weight:700':''}">${del?'Silinsin mi?':'Sil'}</button></div>`; }).join('') + '</div>';
   }).join('');
 }
+
+// ---------- Ölçüm raporu: PDF / yazdır, yazı olarak paylaş ----------
+function olReport(){
+  const from = olR ? Date.now() - olR*864e5 : 0;
+  const rs = S.bp.filter(r => r.t >= from).sort((a,b) => a.t-b.t);
+  const fmtD = t => new Date(t).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'});
+  const hm = t => pad(new Date(t).getHours())+':'+pad(new Date(t).getMinutes());
+  const am = rs.filter(r => new Date(r.t).getHours() < 12), pm = rs.filter(r => new Date(r.t).getHours() >= 17);
+  const pr = rs.filter(r => r.p), singles = rs.reduce((a,r) => a + (Array.isArray(r.r) && r.r.length ? r.r.length : (r.n || 1)), 0);
+  const hi = rs.length ? rs.reduce((a,r) => r.s > a.s ? r : a) : null, lo = rs.length ? rs.reduce((a,r) => r.s < a.s ? r : a) : null;
+  const days = new Set(rs.map(r => dkey(new Date(r.t)))).size;
+  const range = rs.length ? fmtD(rs[0].t) + ' – ' + fmtD(rs[rs.length-1].t) : '—';
+  const sum = [
+    ['Dönem', (olR ? 'Son '+olR+' gün' : 'Tüm kayıtlar') + ' (' + range + ')'],
+    ['Ölçüm yapılan gün', String(days)],
+    ['Ölçüm oturumu / tek tek ölçüm', rs.length + ' / ' + singles],
+    ['Ortalama', avgOf(rs) + ' mmHg'],
+    ['Sabah ortalaması (12:00 öncesi)', am.length ? avgOf(am)+' mmHg · '+am.length+' oturum' : '—'],
+    ['Akşam ortalaması (17:00 sonrası)', pm.length ? avgOf(pm)+' mmHg · '+pm.length+' oturum' : '—'],
+    ['En yüksek / en düşük oturum', hi ? hi.s+'/'+hi.d+' ('+fmtD(hi.t)+') · '+lo.s+'/'+lo.d+' ('+fmtD(lo.t)+')' : '—'],
+    ['Nabız ortalaması', pr.length ? Math.round(pr.reduce((a,r)=>a+r.p,0)/pr.length)+' atım/dk' : '—']
+  ];
+  return {rs, sum, fmtD, hm, range};
+}
+function olPrint(){
+  const {rs, sum, fmtD, hm} = olReport();
+  let el = document.getElementById('olpr'); if (!el) { el = document.createElement('div'); el.id = 'olpr'; document.body.appendChild(el); }
+  const rows = rs.slice().reverse().map(r => { const c = cat(r.s, r.d), det = Array.isArray(r.r) && r.r.length > 1 ? r.r.map(x => Number(x[0])+'/'+Number(x[1])).join(', ') : '';
+    return `<tr><td>${esc(fmtD(r.t))}</td><td>${hm(r.t)}</td><td><b>${Number(r.s)}/${Number(r.d)}</b>${r.n>1?' (ort.)':''}</td><td>${esc(det)}</td><td>${r.p ? Number(r.p) : ''}</td><td>${esc(c[1])}</td></tr>`; }).join('');
+  el.innerHTML = `<h1>Tansiyon ölçüm raporu</h1><p class="m">Ev ölçümleri · hazırlanma: ${esc(fmtD(Date.now()))} · Hayatı Güzelleştir</p>
+    <table class="sum">${sum.map(x => `<tr><td>${esc(x[0])}</td><td><b>${esc(x[1])}</b></td></tr>`).join('')}</table>
+    <table><thead><tr><th>Tarih</th><th>Saat</th><th>Değer</th><th>Tek tek ölçümler</th><th>Nabız</th><th>Durum</th></tr></thead><tbody>${rows || '<tr><td colspan="6">Bu dönemde ölçüm yok.</td></tr>'}</tbody></table>
+    <p class="foot">Değerler evde, otomatik kol tansiyon aletiyle ölçülmüştür; birden çok ölçüm alınan oturumlarda ortalama gösterilmiştir. Ev ölçümünde yüksek tansiyon sınırı 135/85 mmHg’dir (Türkiye 2025 tansiyon uzlaşı raporu).</p>`;
+  document.body.classList.add('olprinting');
+  const done = () => { document.body.classList.remove('olprinting'); window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  setTimeout(() => { try { window.print(); } catch(_) {} setTimeout(done, 60000); }, 50);
+}
+async function olShare(){
+  const {rs, sum, fmtD, hm} = olReport();
+  const lines = ['Tansiyon ölçüm raporu (ev ölçümleri)', ''].concat(sum.map(x => x[0] + ': ' + x[1]), ['', 'Ölçümler:'],
+    rs.slice().reverse().map(r => fmtD(r.t) + ' ' + hm(r.t) + ' — ' + r.s + '/' + r.d + (r.p ? ' · nabız ' + r.p : '') + (r.n > 1 ? ' (' + r.n + ' ölçüm ort.)' : '')),
+    ['', 'Ev ölçümünde yüksek tansiyon sınırı 135/85 mmHg.']);
+  const text = lines.join('\n');
+  try { if (navigator.share) { await navigator.share({title: 'Tansiyon ölçüm raporu', text}); return; } } catch(e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); celebrate('', 'toast', 'Rapor kopyalandı', 'İstediğin yere yapıştırabilirsin.', {icon:'leaf'}); } catch(_) {}
+}
+document.getElementById('olprint').addEventListener('click', olPrint);
+document.getElementById('olshare').addEventListener('click', olShare);
 
 // ---------- Haftalık menü ve alışveriş ----------
 const MENU = [
