@@ -3731,11 +3731,17 @@ function olPrint(){
   setTimeout(() => { try { window.print(); } catch(_) {} setTimeout(done, 60000); }, 50);
 }
 async function olShare(){
-  const {rs, sum, fmtD, hm} = olReport();
-  const lines = ['Tansiyon ölçüm raporu (ev ölçümleri)', ''].concat(sum.map(x => x[0] + ': ' + x[1]), ['', 'Ölçümler:'],
-    rs.slice().reverse().map(r => fmtD(r.t) + ' ' + hm(r.t) + ' — ' + r.s + '/' + r.d + (r.p ? ' · nabız ' + r.p : '') + (r.n > 1 ? ' (' + r.n + ' ölçüm ort.)' : '')),
-    ['', 'Ev ölçümünde yüksek tansiyon sınırı 135/85 mmHg.']);
-  const text = lines.join('\n');
+  const {rs, sum, hm, range} = olReport();
+  const byDay = {}; rs.slice().reverse().forEach(r => { const k = dkey(new Date(r.t)); (byDay[k] = byDay[k] || []).push(r); });
+  const dayT = k => new Date(k + 'T12:00:00').toLocaleDateString('tr-TR', {day: 'numeric', month: 'long', weekday: 'long'});
+  const L = ['🩺 TANSİYON ÖLÇÜM RAPORU', '(ev ölçümleri · ' + range + ')', '',
+    '📊 ÖZET'].concat(sum.slice(1).map(x => '• ' + x[0] + ': ' + x[1]), ['', '📅 ÖLÇÜMLER']);
+  Object.keys(byDay).forEach(k => {
+    L.push('', dayT(k));
+    byDay[k].forEach(r => L.push('   ' + hm(r.t) + '   ' + r.s + '/' + r.d + (r.p ? '   nabız ' + r.p : '')));
+  });
+  L.push('', 'Not: Birden çok ölçüm alınan oturumlarda ortalama yazılmıştır. Ev ölçümünde yüksek tansiyon sınırı 135/85 mmHg.');
+  const text = L.join('\n');
   try { if (navigator.share) { await navigator.share({title: 'Tansiyon ölçüm raporu', text}); return; } } catch(e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); celebrate('', 'toast', 'Rapor kopyalandı', 'İstediğin yere yapıştırabilirsin.', {icon:'leaf'}); } catch(_) {}
 }
