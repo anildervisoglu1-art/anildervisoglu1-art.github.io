@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head><script>window.TAVLA_SUNUCU = "wss://turk-tavlasi.onrender.com/"; window.TAVLA_SW = true;</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#2a170c">
+  <title>Türk Tavlası</title>
+  <link rel="manifest" href="img/manifest.webmanifest?v=2">
+  <link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png?v=2">
+  <link rel="apple-touch-icon" href="img/icon-180.png?v=2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Tavla">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="claude:search" content="Telefonda ve bilgisayarda oynanan Türk tavlası (backgammon). Bilgisayara karşı beş seviye (Çaylak, Normal, Usta, Dahi, Ultra Dahi) ve altı rakip karakteriyle, aynı cihazda iki kişi ya da tek rakamlık kodla çevrim içi oynanır; 5/7/11 puanlık maçlar, turnuva ve Tavla Akademisi vardır. Klasik ceviz, yüzüklü açık ahşap, lacivert keçe, yıldız kakmalı, Osmanlı sedef, zümrüt keçe, gece siyahı, bordo deri, mermer, Anadolu, turnuva ve kahvehane tavla modelleri arasından seçilir; taşlar dokunarak veya sürüklenerek oynanır.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="theme-ceviz screen-start">
+  <!-- 1. Seçim ekranı -->
+  <section class="start" id="startScreen" aria-label="Oyun seçimi">
+    <div class="start-inner">
+      <h1 class="start-title">Türk Tavlası</h1>
+
+      <button id="resumeLocalBtn" class="btn btn-gold btn-wide resume-local" type="button" hidden>▶ Kaldığınız yerden devam edin</button>
+
+      <div class="start-block">
+        <div class="start-label">Oyun türü</div>
+        <div class="choice-row modes" id="modeSeg" role="radiogroup" aria-label="Oyun türü">
+          <button type="button" class="choice" data-mode="cpu" role="radio">
+            <span class="choice-icon" aria-hidden="true">🤖</span>
+            <span class="choice-name">Bilgisayara karşı</span>
+          </button>
+          <button type="button" class="choice" data-mode="pvp" role="radio">
+            <span class="choice-icon" aria-hidden="true">👥</span>
+            <span class="choice-name">Aynı cihazda (2 kişi)</span>
+          </button>
+          <button type="button" class="choice" data-mode="online" role="radio">
+            <span class="choice-icon" aria-hidden="true">🔗</span>
+            <span class="choice-name">Kodla karşılıklı</span>
+          </button>
+          <button type="button" class="choice" data-mode="tour" role="radio">
+            <span class="choice-icon" aria-hidden="true">🏆</span>
+            <span class="choice-name">Turnuva</span>
+          </button>
+          <button type="button" class="choice" data-mode="academy" role="radio">
+            <span class="choice-icon" aria-hidden="true">🎓</span>
+            <span class="choice-name">Tavla Akademisi</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="start-block" id="levelBlock">
+        <div class="start-label">Seviye</div>
+        <div class="choice-row levels" id="levelSeg" role="radiogroup" aria-label="Bilgisayar seviyesi"></div>
+        <div class="start-label sub">Rakip karakteri</div>
+        <div class="choice-row styles" id="styleSeg" role="radiogroup" aria-label="Rakip karakteri"></div>
+      </div>
+
+      <div class="start-block" id="lengthBlock">
+        <div class="start-label">Oyun uzunluğu</div>
+        <div class="choice-row lengths" id="lengthSeg" role="radiogroup" aria-label="Oyun uzunluğu">
+          <button type="button" class="choice small" data-length="single" role="radio"><span class="choice-name">Tek oyun</span></button>
+          <button type="button" class="choice small" data-length="quick" role="radio"><span class="choice-name">Hızlı tavla</span></button>
+          <button type="button" class="choice small" data-length="5" role="radio"><span class="choice-name">5 puan</span></button>
+          <button type="button" class="choice small" data-length="7" role="radio"><span class="choice-name">7 puan</span></button>
+          <button type="button" class="choice small" data-length="11" role="radio"><span class="choice-name">11 puan</span></button>
+        </div>
+        <p class="online-note" id="lengthNote"></p>
+      </div>
+
+      <div class="start-block" id="tourBlock" hidden>
+        <div class="start-label">Turnuva</div>
+        <p class="online-note">Beş rakibi sırayla yenin: Çaylak, Normal, Usta, Dahi ve Ultra Dahi. Her tur 3 puanlık bir maçtır; kaybederseniz turnuva baştan başlar.</p>
+        <ol class="tour-ladder" id="tourLadder"></ol>
+      </div>
+
+      <div class="start-block" id="academyBlock" hidden>
+        <div class="start-label">Tavla Akademisi</div>
+        <p class="online-note">Gerçek oyun konumlarında hamlenizi yapın; yapay zekâ bütün seçenekleri sıralar ve hamlenizi en iyisiyle karşılaştırır.</p>
+        <div class="lesson-list" id="lessonList"></div>
+      </div>
+
+      <div class="start-block" id="onlineBlock" hidden>
+        <div class="start-label">Kodla karşılıklı oyun</div>
+        <p class="online-note" id="onlineNote">Oda kurun; size 0–9 arası tek rakamlık bir kod verilir. Kodu arkadaşınıza gönderin, arkadaşınız aynı sayfada o rakama dokununca oyun başlar.</p>
+        <button id="resumeBtn" class="btn btn-wide" type="button" hidden>Oyuna dön</button>
+        <button id="hostBtn" class="btn btn-gold btn-wide" type="button">Oda kur ve kod al</button>
+        <div class="or"><span>ya da</span></div>
+        <div class="join-label">Arkadaşınızın gönderdiği koda dokunun:</div>
+        <div class="digit-pad" id="digitPad" role="group" aria-label="Oda kodu"></div>
+        <p class="online-error" id="onlineError" role="alert"></p>
+      </div>
+
+      <div class="start-block">
+        <div class="start-label">Tavla modeli</div>
+        <div class="model-cards" id="modelCards" role="radiogroup" aria-label="Tavla modeli"></div>
+      </div>
+
+      <div class="start-block" id="zarBlockStart">
+        <div class="start-label">Zar</div>
+        <div class="zar-cards" id="zarCardsStart" role="radiogroup" aria-label="Zar"></div>
+      </div>
+
+      <button id="startBtn" class="btn btn-gold btn-start" type="button">Oyuna başla</button>
+      <div class="start-links">
+        <button id="statsBtnStart" class="btn btn-link" type="button">📊 İstatistikler</button>
+        <button id="settingsBtnStart" class="btn btn-link" type="button">⚙️ Ayarlar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Oyun ekranı -->
+  <section class="game" id="gameScreen" aria-label="Oyun">
+    <header class="topbar">
+      <button id="menuBtn" class="tb-btn" type="button" aria-haspopup="dialog"><span aria-hidden="true">☰</span> <span class="tb-label">Menü</span></button>
+      <div class="score" id="scoreBox" aria-label="Skor">
+        <span class="score-name" id="nameWhite">Siz</span>
+        <i class="score-dot white" id="dotLeft" aria-hidden="true"></i><b id="scoreWhite">0</b><span class="score-sep">-</span><b id="scoreBlack">0</b><i class="score-dot black" id="dotRight" aria-hidden="true"></i><small id="matchTo" class="match-to"></small>
+        <span class="score-name" id="nameBlack">Bilgisayar</span>
+      </div>
+      <div class="room-chip" id="roomChip" hidden><span class="dot" id="roomDot"></span><span id="roomCode"></span></div>
+      <div class="turn-pill" id="turnPill" role="status" aria-live="polite">Açılış</div>
+      <button id="historyBtn" class="tb-btn tb-icon" type="button" title="Hamle geçmişi" aria-label="Hamle geçmişi">📜</button>
+      <button id="soundBtn" class="tb-btn tb-icon" type="button" aria-pressed="true" title="Sesi aç/kapat">🔊</button>
+    </header>
+
+    <main class="board-col">
+      <div class="board-wrap" id="boardWrap">
+        <div class="board" id="board"><!-- ui.js tahtayı kurar --></div>
+        <div class="react-layer" id="reactLayer" aria-live="polite"></div>
+        <div class="code-card" id="codeCard" hidden>
+          <div class="code-card-title">Oda kodu</div>
+          <div class="code-value" id="codeValue">-</div>
+          <div class="code-card-text" id="codeCardText">Bu rakamı arkadaşınıza gönderin. Arkadaşınız kendi ekranında bu rakama dokununca oyun başlar.</div>
+          <button id="shareBtn" class="btn btn-gold" type="button">Kodu gönder</button>
+        </div>
+      </div>
+      <div class="actionbar">
+        <button id="undoBtn" class="btn" type="button" disabled>↶ Geri al</button>
+        <div class="react-wrap">
+          <button id="reactBtn" class="btn btn-react" type="button" aria-label="Tepki gönder" aria-haspopup="true" aria-expanded="false">😄</button>
+          <div class="react-menu" id="reactMenu" role="menu" hidden></div>
+        </div>
+        <button id="resignBtn" class="btn btn-resign" type="button" hidden>🏳 Pes et</button>
+        <div class="status" id="status"></div>
+        <button id="actionBtn" class="btn btn-gold" type="button" hidden>Zar at</button>
+      </div>
+    </main>
+  </section>
+
+  <dialog id="confirmDialog" class="dialog confirm-dialog">
+    <form method="dialog">
+      <h2 id="confirmTitle"></h2>
+      <p id="confirmText"></p>
+      <div class="dialog-actions">
+        <button class="btn" value="no" type="submit" id="confirmNoBtn">Vazgeç</button>
+        <button class="btn btn-gold" value="yes" type="submit" id="confirmYesBtn">Evet</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="resultDialog" class="dialog">
+    <form method="dialog">
+      <div class="result-badge" id="resultBadge" hidden></div>
+      <h2 id="resultTitle">Oyun bitti</h2>
+      <p id="resultText"></p>
+      <p id="resultWant" class="result-want" hidden>🔁 Rakip yeni oyun istiyor.</p>
+      <div class="dialog-actions">
+        <button class="btn" value="menu" type="submit">Menü</button>
+        <button class="btn" value="close" type="submit">Tahtayı gör</button>
+        <button class="btn btn-gold" value="new" type="submit" id="resultNewBtn">Yeni oyun</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="menuDialog" class="dialog menu-dialog">
+    <form method="dialog">
+      <h2>Oyun menüsü</h2>
+      <div class="menu-list">
+        <button class="btn btn-gold" value="resume" type="submit">▶ Devam et</button>
+        <button class="btn" value="new" type="submit" id="menuNewBtn">↻ Yeni oyun</button>
+        <button class="btn btn-resign" value="resign" type="submit" id="menuResignBtn">🏳 Pes et</button>
+        <button class="btn" value="settings" type="submit">⚙️ Ayarlar</button>
+        <button class="btn" value="history" type="submit">📜 Hamle geçmişi</button>
+        <button class="btn" value="stats" type="submit">📊 İstatistikler</button>
+        <button class="btn" value="exit" type="submit">⎋ Oyundan çık</button>
+      </div>
+      <p class="menu-note" id="menuNote">Oyundan çıkarken oyunun saklanıp saklanmayacağı sorulur; saklarsanız giriş ekranındaki “Devam et” ile dönebilirsiniz.</p>
+    </form>
+  </dialog>
+
+  <dialog id="settingsDialog" class="dialog settings-dialog">
+    <form method="dialog">
+      <h2>Ayarlar</h2>
+      <label class="set-row"><span>Ses düzeyi</span><input type="range" id="volumeRange" min="0" max="100" step="5"></label>
+      <label class="set-row"><span>Oyun hızı</span>
+        <select id="speedSelect">
+          <option value="1.4">Yavaş</option>
+          <option value="1">Normal</option>
+          <option value="0.6">Hızlı</option>
+        </select>
+      </label>
+      <label class="set-row"><span>Zarı otomatik at</span><input type="checkbox" id="autoRollChk"></label>
+      <label class="set-row"><span>Hamle bitince otomatik onayla</span><input type="checkbox" id="autoConfirmChk"></label>
+      <label class="set-row"><span>Rakibin son hamlesini okla göster</span><input type="checkbox" id="arrowsChk"></label>
+      <label class="set-row"><span>Toplama kasaları baştan görünsün (kapalıysa toplamaya gelince açılır)</span><input type="checkbox" id="traysChk"></label>
+      <label class="set-row"><span>Rakip tepkileri</span><input type="checkbox" id="reactChk"></label>
+      <label class="set-row"><span>Tepkiler sesli okunsun</span><input type="checkbox" id="voiceChk"></label>
+      <label class="set-row" id="vibrateRow"><span>Zar atılınca titreşim</span><input type="checkbox" id="vibrateChk"></label>
+      <label class="set-row"><span>Açılışı kazanan, açılış zarlarıyla başlar</span><input type="checkbox" id="openingChk"></label>
+      <div class="set-group" id="setLevelGroup">
+        <div class="set-label">Bilgisayar seviyesi (bir sonraki zarından geçerli)</div>
+        <select id="levelSelect"></select>
+        <div class="set-label">Rakip karakteri</div>
+        <select id="styleSelect"></select>
+      </div>
+      <div class="set-label">Zar</div>
+      <div class="zar-cards" id="zarCards" role="radiogroup" aria-label="Zar"></div>
+      <div class="set-label">Tavla modeli</div>
+      <div class="model-cards mini" id="modelCardsSettings" role="radiogroup" aria-label="Tavla modeli"></div>
+      <div class="dialog-actions"><button class="btn btn-gold" value="close" type="submit">Tamam</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="historyDialog" class="dialog">
+    <form method="dialog">
+      <h2>Hamle geçmişi</h2>
+      <ol class="history-list" id="historyList"></ol>
+      <div class="dialog-actions"><button class="btn btn-gold" value="close" type="submit">Kapat</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="statsDialog" class="dialog">
+    <form method="dialog">
+      <h2>İstatistikler</h2>
+      <div id="statsBody" class="stats-body"></div>
+      <div class="dialog-actions">
+        <button class="btn" value="reset" type="submit">Sıfırla</button>
+        <button class="btn btn-gold" value="close" type="submit" id="statsCloseBtn" autofocus>Kapat</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="lessonDialog" class="dialog">
+    <form method="dialog">
+      <h2 id="lessonTitle">Hamle analizi</h2>
+      <p id="lessonVerdict" class="lesson-verdict"></p>
+      <ol class="lesson-rank" id="lessonRank"></ol>
+      <p id="lessonNote" class="lesson-note"></p>
+      <div class="dialog-actions">
+        <button class="btn" value="retry" type="submit">Tekrar dene</button>
+        <button class="btn" value="menu" type="submit">Dersler</button>
+        <button class="btn btn-gold" value="next" type="submit" id="lessonNextBtn">Sonraki ders</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="js/engine.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/ai-runner.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/stats.js"></script>
+  <script src="js/academy.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/themes.js"></script>
+  <script src="js/boards.js"></script>
+  <script src="js/boards-original.js"></script>
+  <script src="js/boards-felt.js"></script>
+  <script src="js/online.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
