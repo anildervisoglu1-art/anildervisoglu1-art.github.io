@@ -906,7 +906,7 @@ details.more[open]{padding-bottom:14px}details.more .card{margin-top:12px!import
   <div class="card">
     <div class="day"><h2>Ölçümlerim</h2><a class="bplink" href="#tansiyon" data-bpgo="1" style="margin:0">＋ Yeni ölçüm</a></div>
     <div class="seg" role="group" aria-label="Dönem" style="margin-top:4px"><button class="b" data-ol="7" aria-pressed="false">7 gün</button><button class="b" data-ol="30" aria-pressed="true">30 gün</button><button class="b" data-ol="0" aria-pressed="false">Tümü</button></div>
-    <div class="olrep"><button class="b" type="button" id="olprint">📄 Rapor · PDF / yazdır</button><button class="b" type="button" id="olshare">📤 Yazı olarak paylaş</button></div>
+    <div class="olrep"><button class="b" type="button" id="olprint">📄 PDF rapor</button><button class="b" type="button" id="olshare">📤 Yazı olarak paylaş</button></div>
     <div class="tiles" id="oltiles"><div class="tile"><small>Ölçüm kaydı</small><b>0</b><em>son 30 gün</em></div><div class="tile"><small>Ortalama</small><b>—</b><em>—</em></div><div class="tile"><small>Son ölçüm</small><b>—</b><em></em></div><div class="tile"><small>Nabız ort.</small><b>—</b><em>atım/dk</em></div></div>
   </div>
   <div id="ollist" style="margin-top:18px"><div class="card"><p class="sub" style="margin:0">Bu dönemde ölçüm yok. <b>＋ Yeni ölçüm</b> ile ilk ölçümünü yaz.</p></div></div>
@@ -3737,15 +3737,82 @@ async function olShare(){
   const L = ['🩺 TANSİYON ÖLÇÜM RAPORU', '(ev ölçümleri · ' + range + ')', '',
     '📊 ÖZET'].concat(sum.slice(1).map(x => '• ' + x[0] + ': ' + x[1]), ['', '📅 ÖLÇÜMLER']);
   Object.keys(byDay).forEach(k => {
-    L.push('', dayT(k));
-    byDay[k].forEach(r => L.push('   ' + hm(r.t) + '   ' + r.s + '/' + r.d + (r.p ? '   nabız ' + r.p : '')));
+    L.push('', '*' + dayT(k) + '*');
+    byDay[k].forEach(r => L.push('   ' + hm(r.t) + '   *' + r.s + '/' + r.d + '*' + (r.p ? '   nabız ' + r.p : '')));
   });
   L.push('', 'Not: Birden çok ölçüm alınan oturumlarda ortalama yazılmıştır. Ev ölçümünde yüksek tansiyon sınırı 135/85 mmHg.');
   const text = L.join('\n');
   try { if (navigator.share) { await navigator.share({title: 'Tansiyon ölçüm raporu', text}); return; } } catch(e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); celebrate('', 'toast', 'Rapor kopyalandı', 'İstediğin yere yapıştırabilirsin.', {icon:'leaf'}); } catch(_) {}
 }
-document.getElementById('olprint').addEventListener('click', olPrint);
+
+// ---------- Gerçek PDF dosyası: rapor tuvale çizilir, sayfalar JPEG olarak PDF'e konur (iPhone ana ekran uygulamasında yazdırma çalışmadığı için) ----------
+async function olPdf(){
+  const btn = document.getElementById('olprint'), old = btn.textContent; btn.disabled = true; btn.textContent = '⏳ PDF hazırlanıyor…';
+  try {
+    const {rs, sum, fmtD, hm} = olReport();
+    const W = 1240, H = 1754, M = 80, FS = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
+    const pages = []; let cv, cx, y;
+    const newPage = () => { cv = document.createElement('canvas'); cv.width = W; cv.height = H; cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H); cx.textBaseline = 'top'; y = M; pages.push(cv);
+      cx.font = '400 20px ' + FS; cx.fillStyle = '#6b7c82'; cx.fillText('Tansiyon ölçüm raporu · sayfa ' + pages.length, M, H - M + 30); };
+    const font = (w, sz) => { cx.font = w + ' ' + sz + 'px ' + FS; };
+    const wrap = (t, maxW) => { const out = []; let line = ''; String(t).split(' ').forEach(w => { const tt = line ? line + ' ' + w : w; if (cx.measureText(tt).width > maxW && line) { out.push(line); line = w; } else line = tt; }); if (line) out.push(line); return out.length ? out : ['']; };
+    const need = h => { if (y + h > H - M) newPage(); };
+    newPage();
+    font(800, 46); cx.fillStyle = '#0f4c5c'; cx.fillText('Tansiyon ölçüm raporu', M, y); y += 64;
+    font(400, 24); cx.fillStyle = '#4a5c62'; cx.fillText('Ev ölçümleri · hazırlanma: ' + fmtD(Date.now()), M, y); y += 52;
+    // özet
+    font(800, 28); cx.fillStyle = '#17323a'; cx.fillText('Özet', M, y); y += 44;
+    sum.forEach((x, i) => { font(400, 24); const lw = 470, lines = wrap(x[1], W - 2*M - lw - 24); const rh = 18 + lines.length * 32; need(rh);
+      if (i % 2 === 0) { cx.fillStyle = '#f1f6f7'; cx.fillRect(M, y, W - 2*M, rh); }
+      cx.fillStyle = '#4a5c62'; cx.fillText(x[0], M + 14, y + 10); font(700, 24); cx.fillStyle = '#17323a'; lines.forEach((l, k) => cx.fillText(l, M + lw, y + 10 + k*32)); y += rh; });
+    y += 36;
+    // ölçümler
+    font(800, 28); cx.fillStyle = '#17323a'; need(90); cx.fillText('Ölçümler', M, y); y += 46;
+    const C = [M + 14, M + 130, M + 310, M + 430, W - M - 150]; // saat, değer, nabız, tek tek, durum
+    const head = () => { font(700, 20); cx.fillStyle = '#6b7c82'; ['Saat', 'Değer', 'Nabız', 'Tek tek ölçümler', 'Durum'].forEach((t, i) => cx.fillText(t, C[i], y)); y += 34; cx.fillStyle = '#d5e0e3'; cx.fillRect(M, y - 6, W - 2*M, 2); };
+    head();
+    const byDay = {}; rs.slice().reverse().forEach(r => { const k = dkey(new Date(r.t)); (byDay[k] = byDay[k] || []).push(r); });
+    Object.keys(byDay).forEach(k => {
+      need(54 + 46); if (y === M) head();
+      cx.fillStyle = '#e3f0ee'; cx.fillRect(M, y, W - 2*M, 46); font(800, 25); cx.fillStyle = '#0f4c5c';
+      const list = byDay[k]; cx.fillText(new Date(k + 'T12:00:00').toLocaleDateString('tr-TR', {day: 'numeric', month: 'long', year: 'numeric', weekday: 'long'}), M + 14, y + 10);
+      if (list.length > 1) { font(700, 22); const t = 'gün ort. ' + avgOf(list); cx.fillText(t, W - M - 14 - cx.measureText(t).width, y + 12); }
+      y += 54;
+      list.forEach(r => { const c = cat(r.s, r.d), det = Array.isArray(r.r) && r.r.length > 1 ? r.r.map(x => Number(x[0]) + '/' + Number(x[1])).join(', ') : '';
+        font(400, 21); const dl = det ? wrap(det, C[4] - C[3] - 20) : ['—']; const rh = Math.max(44, 14 + dl.length * 28); need(rh); if (y === M) head();
+        font(400, 24); cx.fillStyle = '#4a5c62'; cx.fillText(hm(r.t), C[0], y + 8);
+        font(800, 28); cx.fillStyle = '#17323a'; cx.fillText(Number(r.s) + '/' + Number(r.d), C[1], y + 6);
+        font(400, 24); cx.fillStyle = '#17323a'; cx.fillText(r.p ? String(Number(r.p)) : '—', C[2], y + 8);
+        font(400, 21); cx.fillStyle = '#4a5c62'; dl.forEach((l, i) => cx.fillText(l, C[3], y + 10 + i*28));
+        font(700, 22); cx.fillStyle = c[0] >= 3 ? '#b3261e' : c[0] === 1 ? '#1d4a7a' : '#1e6b4d'; cx.fillText(c[1], C[4], y + 9);
+        y += rh; cx.fillStyle = '#edf1f2'; cx.fillRect(M, y - 2, W - 2*M, 1); });
+      y += 14;
+    });
+    font(400, 21); const foot = wrap('Değerler evde, otomatik kol tansiyon aletiyle ölçülmüştür. Birden çok ölçüm alınan oturumlarda değer, ölçümlerin ortalamasıdır. Ev ölçümünde yüksek tansiyon sınırı 135/85 mmHg’dir (Türkiye 2025 tansiyon uzlaşı raporu).', W - 2*M);
+    need(30 + foot.length * 30); y += 16; cx.fillStyle = '#4a5c62'; foot.forEach(l => { cx.fillText(l, M, y); y += 30; });
+    // PDF
+    const jpgs = []; for (const p of pages) { const b = await new Promise(r => p.toBlob(r, 'image/jpeg', 0.9)); jpgs.push(new Uint8Array(await b.arrayBuffer())); p.width = p.height = 0; }
+    const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+    const put = x => { const u = typeof x === 'string' ? enc.encode(x) : x; parts.push(u); len += u.length; };
+    put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+    const n = jpgs.length, kids = []; for (let i = 0; i < n; i++) kids.push((3 + i*3) + ' 0 R');
+    const obj = (id, body) => { offs[id] = len; put(id + ' 0 obj\n'); body(); put('\nendobj\n'); };
+    obj(1, () => put('<< /Type /Catalog /Pages 2 0 R >>'));
+    obj(2, () => put('<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + n + ' >>'));
+    for (let i = 0; i < n; i++) { const pid = 3 + i*3, cid = pid + 1, iid = pid + 2, cs = 'q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+      obj(pid, () => put('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ' + iid + ' 0 R >> >> /Contents ' + cid + ' 0 R >>'));
+      obj(cid, () => put('<< /Length ' + cs.length + ' >>\nstream\n' + cs + '\nendstream'));
+      obj(iid, () => { put('<< /Type /XObject /Subtype /Image /Width ' + W + ' /Height ' + H + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpgs[i].length + ' >>\nstream\n'); put(jpgs[i]); put('\nendstream'); }); }
+    const total = 3 + n*3, xref = len; let xr = 'xref\n0 ' + total + '\n0000000000 65535 f \n'; for (let i = 1; i < total; i++) xr += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+    put(xr + 'trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+    const name = 'tansiyon-raporu-' + today + '.pdf', file = new File(parts, name, {type: 'application/pdf'});
+    if (navigator.canShare && navigator.canShare({files: [file]})) { try { await navigator.share({files: [file], title: 'Tansiyon ölçüm raporu'}); } catch(e) { if (!e || e.name !== 'AbortError') throw e; } }
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+  } catch(e) { try { celebrate('', 'toast', 'PDF hazırlanamadı', 'Bir kez daha dene; olmazsa “Yazı olarak paylaş”ı kullan.', {icon:'leaf'}); } catch(_) {} }
+  finally { btn.disabled = false; btn.textContent = old; }
+}
+document.getElementById('olprint').addEventListener('click', olPdf);
 document.getElementById('olshare').addEventListener('click', olShare);
 
 // ---------- Haftalık menü ve alışveriş ----------
