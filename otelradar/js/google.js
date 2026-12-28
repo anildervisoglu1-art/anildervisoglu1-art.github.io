@@ -14,7 +14,7 @@ const CARD = ['id', 'displayName', 'location', 'rating', 'userRatingCount', 'typ
   'primaryTypeDisplayName', 'addressComponents', 'photos', 'googleMapsUri', 'businessStatus', 'attributions'];
 const PLUS = ['goodForChildren', 'allowsDogs', 'parkingOptions'];
 const DETAIL = [...CARD, ...PLUS, 'formattedAddress', 'nationalPhoneNumber', 'internationalPhoneNumber',
-  'websiteUri', 'servesBreakfast', 'accessibilityOptions', 'reviews'];
+  'websiteUri', 'servesBreakfast', 'accessibilityOptions', 'reviews', 'googleMapsLinks'];
 
 // Google'ın günlük hakkı Pasifik saatiyle gece yarısı yenilenir. Türkiye saatine çevrilir (yaz saatine göre 10 ya da 11).
 export function renewHour(d = new Date()) {
@@ -73,6 +73,7 @@ export function toDetail(p) {
     phone: p.nationalPhoneNumber ?? null,
     phoneIntl: p.internationalPhoneNumber ?? null,
     website: p.websiteUri ?? null,
+    reviewsUri: p.googleMapsLinks?.reviewsUri ?? null,
     breakfast: typeof p.servesBreakfast === 'boolean' ? p.servesBreakfast : null,
     wheelchair: p.accessibilityOptions?.wheelchairAccessibleEntrance ?? null,
     reviews: (p.reviews ?? []).map((r) => ({
@@ -94,7 +95,7 @@ export function validRect(r) {
 }
 
 export function createApi({ getKey, isDemo, take, usage, config, fetchImpl = (...a) => fetch(...a), base = 'https://places.googleapis.com' }) {
-  const inflight = new Map();
+  const inflight = new Map(); let noLinks = false;
   // Google'ın kartsız deneme anahtarı fotoğraf ve yorum vermez, bu alanlar hiç istenmez.
   const fields = (list) => (isDemo() ? list.filter((f) => f !== 'photos' && f !== 'reviews') : list);
 
@@ -186,7 +187,9 @@ export function createApi({ getKey, isDemo, take, usage, config, fetchImpl = (..
       const id = u.searchParams.get('id') ?? '';
       if (!ID.test(id)) throw new ApiError(400, 'BAD', 'Geçersiz yer kimliği.');
       const full = u.searchParams.get('full') === '1';
-      const d = await google(full ? 'detailPlus' : 'detail', `/v1/places/${id}?languageCode=tr&regionCode=TR`, { mask: fields(full ? DETAIL : CARD).join(',') });
+      const ask = () => google(full ? 'detailPlus' : 'detail', `/v1/places/${id}?languageCode=tr&regionCode=TR`, { mask: fields(full ? DETAIL : CARD).filter((f) => !noLinks || f !== 'googleMapsLinks').join(',') });
+      // Anahtar yorum bağlantısı alanını desteklemezse sayfa yine açılır.
+      const d = await ask().catch((e) => { if (!full || noLinks || e.code !== 'BAD') throw e; noLinks = true; return ask(); });
       return full ? toDetail(d) : toCard(d);
     },
 
