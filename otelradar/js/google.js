@@ -16,6 +16,13 @@ const PLUS = ['goodForChildren', 'allowsDogs', 'parkingOptions'];
 const DETAIL = [...CARD, ...PLUS, 'formattedAddress', 'nationalPhoneNumber', 'internationalPhoneNumber',
   'websiteUri', 'servesBreakfast', 'accessibilityOptions', 'reviews'];
 
+// Google'ın günlük hakkı Pasifik saatiyle gece yarısı yenilenir. Türkiye saatine çevrilir (yaz saatine göre 10 ya da 11).
+export function renewHour(d = new Date()) {
+  const h = (tz) => Number(new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', hourCycle: 'h23' }).format(d));
+  return (h('Europe/Istanbul') - h('America/Los_Angeles') + 24) % 24;
+}
+export const quotaText = () => `Google'ın günlük ücretsiz hakkı büyük olasılıkla doldu. Genelde Türkiye saatiyle ${renewHour()}.00 civarında yenilenir.`;
+
 export class ApiError extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
 }
@@ -55,7 +62,7 @@ export function toCard(p) {
     attributions: (p.attributions ?? []).map((a) => ({ name: a.provider, uri: a.providerUri })),
     child: bool(p.goodForChildren),
     dogs: bool(p.allowsDogs),
-    freeParking: bool(p.parkingOptions?.freeParkingLot ?? p.parkingOptions?.freeGarageParking),
+    freeParking: bool(p.parkingOptions?.freeParkingLot || p.parkingOptions?.freeGarageParking || (p.parkingOptions?.freeParkingLot ?? p.parkingOptions?.freeGarageParking)),
   };
 }
 
@@ -115,8 +122,9 @@ export function createApi({ getKey, isDemo, take, usage, config, fetchImpl = (..
       const reason = data.error?.details?.find((d) => d.reason)?.reason;
       console.error('Google API hatası', res.status, data.error?.status, reason ?? '', data.error?.message ?? '');
       if (res.status === 404) throw new ApiError(404, 'NOT_FOUND', 'Bu yer Google Haritalar\'da artık bulunamıyor.');
-      if (res.status === 429) throw new ApiError(429, 'QUOTA', 'Google Cloud kotası doldu. Daha sonra yeniden dene.');
-      if (res.status === 401 || res.status === 403 || /API_KEY/.test(reason ?? '')) throw new ApiError(502, 'KEY', 'Google anahtarı reddetti. Anahtarın "Places API (New)" iznini ve faturalandırmayı kontrol et.');
+      if (res.status === 429) throw new ApiError(429, 'QUOTA', isDemo() ? quotaText() : 'Google Cloud kotası doldu. Daha sonra yeniden dene.');
+      if (reason === 'API_KEY_INVALID') throw new ApiError(502, 'KEY', 'Google anahtarı geçersiz. Anahtarı yeniden kopyalayıp yapıştır.');
+      if (res.status === 401 || res.status === 403 || /API_KEY/.test(reason ?? '')) throw new ApiError(502, 'KEY', isDemo() ? 'Google bu anahtara izin vermedi. Yeni bir deneme anahtarı alıp ekleyebilirsin.' : 'Google anahtarı reddetti. Anahtarın "Places API (New)" iznini ve faturalandırmayı kontrol et.');
       if (res.status === 400) throw new ApiError(400, 'BAD', 'Google bu aramayı kabul etmedi.');
       throw new ApiError(502, 'UPSTREAM', 'Google servisinde geçici bir sorun var.');
     })().finally(() => inflight.delete(same));

@@ -145,3 +145,7 @@ summary{display:flex;align-items:center;justify-content:space-between;min-height
 #v-detail::before{content:"";position:fixed;inset:0 0 auto;height:calc(64px + env(safe-area-inset-top));background:var(--paper);border-bottom:1px solid var(--line);z-index:3;opacity:0;pointer-events:none;transition:opacity .18s}#v-detail.sc::before{opacity:1}#v-detail.sc section{scroll-margin-top:80px}
 #map-top .pill-w{display:grid;justify-items:center;gap:8px}.pill.hid b{color:var(--teal)}
 .hidbar{display:flex;align-items:center;gap:14px;margin:0 var(--pad) 16px;padding:12px 0;border-block:1px solid var(--line);font-size:14.5px;line-height:1.4}.hidbar p{flex:1;margin:0}.hidbar .link{flex:none;min-height:44px}
+/* tabloda otel adları görünür kalır */
+.tw.short{overflow:visible}.tw.wide{overflow:auto;max-height:calc(100dvh - var(--tab) - env(safe-area-inset-top) - 12px)}.tw thead th{position:sticky;top:0;background:var(--paper);z-index:2}.tw thead th:first-child{z-index:3}.tw thead a span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.row-h .link,.tw thead .link{min-height:44px}.row-h .link+.link{margin-left:20px}.link.del{color:var(--red)}.empty-s .btn+.btn{margin-top:10px}
+@media(max-height:620px){.has-cards #map-tools [data-act=zin],.has-cards #map-tools [data-act=zout]{display:none}}
