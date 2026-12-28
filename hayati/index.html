@@ -3694,6 +3694,38 @@ function olRender(){
 }
 
 // ---------- Ölçüm raporu: PDF / yazdır, yazı olarak paylaş ----------
+
+// ---------- Son durum: girilen verilere göre kısa, sakin değerlendirme (rapor için) ----------
+function olStatus(){
+  const out = [], now = Date.now(), D7 = 7*864e5;
+  const all = S.bp.slice().sort((a,b) => a.t-b.t); if (!all.length) return ['Henüz ölçüm yok. Birkaç gün sabah ve akşam 2’şer ölçüm yap; rapor buna göre dolacak.'];
+  const avg = a => a.length ? [Math.round(a.reduce((x,r)=>x+r.s,0)/a.length), Math.round(a.reduce((x,r)=>x+r.d,0)/a.length)] : null;
+  const w1 = all.filter(r => r.t >= now - D7), w0 = all.filter(r => r.t < now - D7 && r.t >= now - 2*D7);
+  const base = w1.length ? w1 : all.slice(-6), a1 = avg(base), lbl = w1.length ? 'Son 7 gündeki' : 'Son ölçümlerdeki';
+  const ok = a1[0] < 135 && a1[1] < 85, lt = a1[0] < 130 && a1[1] < 80;
+  out.push(lbl + ' ortalaman ' + a1[0] + '/' + a1[1] + ' mmHg. ' + (ok ? 'Bu, evde ölçüm sınırı olan 135/85’in altında; normal aralıkta.' + (lt ? ' Uzun vadeli hedef olan 130/80’in de altında.' : ' Uzun vadeli hedef 130/80’e yakınsın.') : 'Bu, evde ölçüm sınırı olan 135/85’in üzerinde; düzenli ölçmeye ve yaşam tarzı adımlarına devam etmek önemli.'));
+  const p0 = w0.length ? avg(w0) : (all.length >= 8 ? avg(all.slice(0, Math.min(6, all.length - base.length))) : null);
+  if (p0) { const dS = a1[0] - p0[0], dD = a1[1] - p0[1], ref = w0.length ? 'bir önceki haftaya' : 'ilk ölçümlerine';
+    out.push(Math.abs(dS) <= 1 ? 'Büyük değerin ' + ref + ' göre aynı düzeyde; istikrarlı.' : dS < 0 ? 'Büyük değerin ' + ref + ' göre ' + (-dS) + ' mmHg düştü' + (dD < 0 ? ', küçük değerin ' + (-dD) + ' mmHg' : '') + '. Güzel gidiyor.' : 'Büyük değerin ' + ref + ' göre ' + dS + ' mmHg yükseldi; birkaç gün daha ölçüp ortalamaya bak, tek tek günler oynayabilir.'); }
+  const am = avg(base.filter(r => new Date(r.t).getHours() < 12)), pm = avg(base.filter(r => new Date(r.t).getHours() >= 17));
+  if (am && pm) out.push('Sabah ortalaman ' + am[0] + '/' + am[1] + ', akşam ortalaman ' + pm[0] + '/' + pm[1] + (Math.abs(pm[0] - am[0]) <= 5 ? '; ikisi birbirine yakın.' : pm[0] > am[0] ? '; akşamları biraz daha yüksek, bu gün içi hareket ve yemekle olağan.' : '; sabahları biraz daha yüksek.'));
+  const f2 = []; base.forEach(r => { if (Array.isArray(r.r) && r.r.length) r.r.slice(0, 2).forEach(x => f2.push({s: +x[0], d: +x[1]})); else f2.push({s: r.s, d: r.d}); });
+  const many = base.filter(r => (r.n || 1) > 3).length;
+  if (many && f2.length) { const a2 = avg(f2); out.push('Kılavuzdaki usulle (her oturumun ilk 2 ölçümü) ortalaman ' + a2[0] + '/' + a2[1] + '. Art arda çok ölçünce değer düştüğü için her oturumda 2 ölçüm yeterli ve daha doğru.'); }
+  const pr = base.filter(r => r.p); if (pr.length) { const pa = Math.round(pr.reduce((x,r)=>x+r.p,0)/pr.length); out.push('Nabız ortalaman ' + pa + ' atım/dk; ' + (pa >= 60 && pa <= 100 ? 'normal aralıkta (60–100).' : 'olağan aralığın (60–100) dışında; sakin bir anda tekrar ölçmek iyi olur.')); }
+  try {
+    const ds = []; for (let i = 0; i < 7; i++) ds.push(dkey(new Date(now - i*864e5)));
+    const walk = ds.reduce((x, d) => x + (minutesOn(d) || 0), 0), wall = ds.filter(d => wallOn(d)).length;
+    const wat = ds.map(d => ((S.days[d] || {}).water || 0)).filter(Boolean), salt = ds.map(d => { try { const n = nutDay(d); return n.n ? n.tot.salt : 0; } catch(_) { return 0; } }).filter(Boolean);
+    const bits = ['son 7 günde ' + walk + ' dk tempolu hareket (hedef 150)', 'duvar oturuşu ' + wall + ' gün (hedef 3)'];
+    if (wat.length) bits.push('günde ortalama ' + (Math.round(wat.reduce((a,b)=>a+b,0)/wat.length*0.25*10)/10).toString().replace('.', ',') + ' L su');
+    if (salt.length) bits.push('kayıtlı günlerde ortalama ≈' + (Math.round(salt.reduce((a,b)=>a+b,0)/salt.length*10)/10).toString().replace('.', ',') + ' g tuz (sınır 5 g)');
+    if (!walk && !wall) bits.splice(0, 2, 'son 7 günde hareket kaydı görünmüyor (yaptıysan Hareket sayfasına eklemeyi unutma)');
+    out.push('Yaşam tarzı: ' + bits.join(', ') + '.');
+  } catch(_) {}
+  out.push(ok ? 'Genel durum iyi. Tuzu az tutmaya, yürüyüşe ve duvar oturuşuna böyle devam et; değerlerin bu düzende kalır, hatta biraz daha iner.' : 'Değerlerini düşürmek için en etkili adımlar: tuzu günde 5 g’ın altında tutmak, haftada 150 dk tempolu yürüyüş ve haftada 3 gün duvar oturuşu.');
+  return out;
+}
 function olReport(){
   const from = olR ? Date.now() - olR*864e5 : 0;
   const rs = S.bp.filter(r => r.t >= from).sort((a,b) => a.t-b.t);
@@ -3735,7 +3767,7 @@ async function olShare(){
   const byDay = {}; rs.slice().reverse().forEach(r => { const k = dkey(new Date(r.t)); (byDay[k] = byDay[k] || []).push(r); });
   const dayT = k => new Date(k + 'T12:00:00').toLocaleDateString('tr-TR', {day: 'numeric', month: 'long', weekday: 'long'});
   const L = ['🩺 TANSİYON ÖLÇÜM RAPORU', '(ev ölçümleri · ' + range + ')', '',
-    '📊 ÖZET'].concat(sum.slice(1).map(x => '• ' + x[0] + ': ' + x[1]), ['', '📅 ÖLÇÜMLER']);
+    '📊 ÖZET'].concat(sum.slice(1).map(x => '• ' + x[0] + ': ' + x[1]), ['', '🩺 *SON DURUM*'], olStatus().map(t => '• ' + t), ['', '📅 ÖLÇÜMLER']);
   Object.keys(byDay).forEach(k => {
     L.push('', '*' + dayT(k) + '*');
     byDay[k].forEach(r => L.push('   ' + hm(r.t) + '   *' + r.s + '/' + r.d + '*' + (r.p ? '   nabız ' + r.p : '')));
@@ -3766,7 +3798,10 @@ async function olPdf(){
     sum.forEach((x, i) => { font(400, 24); const lw = 470, lines = wrap(x[1], W - 2*M - lw - 24); const rh = 18 + lines.length * 32; need(rh);
       if (i % 2 === 0) { cx.fillStyle = '#f1f6f7'; cx.fillRect(M, y, W - 2*M, rh); }
       cx.fillStyle = '#4a5c62'; cx.fillText(x[0], M + 14, y + 10); font(700, 24); cx.fillStyle = '#17323a'; lines.forEach((l, k) => cx.fillText(l, M + lw, y + 10 + k*32)); y += rh; });
-    y += 36;
+    y += 30;
+    font(800, 28); cx.fillStyle = '#17323a'; need(80); cx.fillText('Son durum', M, y); y += 44;
+    olStatus().forEach(t => { font(400, 23); const ls = wrap(t, W - 2*M - 40); need(ls.length * 31 + 12); cx.fillStyle = '#1e7b5a'; cx.beginPath(); cx.arc(M + 10, y + 13, 6, 0, 7); cx.fill(); cx.fillStyle = '#17323a'; ls.forEach((l, i) => cx.fillText(l, M + 30, y + i*31)); y += ls.length * 31 + 12; });
+    y += 30;
     // ölçümler
     font(800, 28); cx.fillStyle = '#17323a'; need(90); cx.fillText('Ölçümler', M, y); y += 46;
     const C = [M + 14, M + 130, M + 310, M + 430, W - M - 150]; // saat, değer, nabız, tek tek, durum
