@@ -32,16 +32,16 @@ a{color:inherit}button{font:inherit;color:inherit;background:none;border:0;paddi
 .wrap{display:flex;flex-wrap:wrap;gap:8px}
 .scroll{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--pad)*-1);padding:2px var(--pad)}.scroll::-webkit-scrollbar{display:none}.scroll>*{flex:none}
 /* keşfet */
-.home{overflow-x:clip;max-width:720px;margin:0 auto;padding:0 var(--pad) 32px}
+.home{overflow-x:clip;max-width:720px;margin:0 auto;padding:0 var(--pad) 18px}
 .hero{position:relative;padding-top:calc(12px + env(safe-area-inset-top));isolation:isolate}
 .rings{position:absolute;z-index:-1;width:420px;right:-190px;top:-110px;fill:none;stroke:var(--teal);stroke-width:1.2;opacity:.28}
 .brand{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:17px;letter-spacing:-.01em;margin-right:-10px}
-.hero h1{font-size:clamp(34px,10vw,44px);max-width:8.5em;margin:44px 0 22px;letter-spacing:-.03em;line-height:1.06;font-weight:750}
+.hero h1{font-size:clamp(34px,10vw,44px);max-width:8.5em;margin:16px 0 18px;letter-spacing:-.03em;line-height:1.06;font-weight:750}
 .searchbar{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:0 18px;border-radius:16px;background:var(--white);box-shadow:0 0 0 1px var(--line),0 6px 20px #0e1b3d14;color:var(--soft);text-align:left}
 .searchbar .ic{color:var(--teal)}.searchbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.searchbar .has{color:var(--ink);font-weight:600}.searchbar small{font-size:13.5px;white-space:nowrap}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .duo>*{display:flex;align-items:center;gap:9px;min-height:50px;font-size:14.5px;font-weight:600;text-decoration:none;text-align:left;line-height:1.2}.duo .ic{color:var(--teal)}
-.home section{margin-top:32px}.home h2{font-size:20px;margin-bottom:12px}.home h2+.sub{margin:-6px 0 12px}
+.home section{margin-top:24px}.home h2{font-size:20px;margin-bottom:12px}.home h2+.sub{margin:-6px 0 12px}
 .row-h{display:flex;justify-content:space-between;align-items:center}.row-h h2{margin:0}
 .regions{columns:2;column-gap:24px;margin-bottom:16px}.regions li{break-inside:avoid;border-bottom:1px solid var(--line)}
 .regions button{display:block;width:100%;text-align:left;padding:11px 0;min-height:58px}.regions b{display:block;font-weight:650}.regions span{display:block;font-size:13px;color:var(--soft);line-height:1.25}
@@ -151,3 +151,10 @@ summary{display:flex;align-items:center;justify-content:space-between;min-height
 @media(max-height:620px){.has-cards #map-tools [data-act=zin],.has-cards #map-tools [data-act=zout]{display:none}}
 .cnt{display:flex;flex-wrap:wrap;column-gap:8px}.cnt .tr{margin-left:0}
 .big a{display:flex;align-items:center;gap:14px;text-decoration:none}.big .rl{color:var(--teal);font-weight:600;text-decoration:underline;text-underline-offset:3px}.price2{margin-top:10px}.price2+.fine{margin-top:6px}
+/* sade giriş */
+.hero .near{margin-top:12px;min-height:54px}.recs{border:1px solid var(--line);border-radius:16px;background:var(--white);overflow:hidden}.recs button{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:0 14px;text-align:left;font-weight:600}.recs button+button{border-top:1px solid var(--line)}.recs span{flex:1}.recs .ic{color:var(--teal)}
+.pops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.pops button{min-height:52px;border-radius:14px;background:var(--teal2);color:#075b59;font-weight:650}.all81{display:block;margin:10px auto 0;min-height:44px}
+/* kart düğmeleri */
+.c-acts{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:8px;margin:10px 0 8px}.card.flat .c-acts{grid-column:1/-1;margin-top:0}.c-acts>*{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;border-radius:13px;font-size:14.5px;font-weight:650;text-decoration:none;white-space:nowrap}.c-acts .rv{background:var(--teal);color:#fff}.c-acts .cmp{color:var(--ink);background:var(--white);box-shadow:inset 0 0 0 1.5px var(--line)}.c-acts .cmp.on{color:#075b59;background:var(--teal2);box-shadow:none}.c-acts .ic{width:18px;height:18px}.c-acts .cmp:only-child{grid-column:1/-1}
+/* ilin ilçeleri */
+#sug .q-h{font-size:20px;margin:20px 0 0}#sug .q-h+h3{margin-top:10px}.ilg{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden}.ilg button{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:48px;padding:0 10px 0 14px;text-align:left;background:var(--white);font-weight:550}.ilg button:last-child:nth-child(odd){grid-column:1/-1}.ilg span{min-width:0;overflow-wrap:anywhere}.ilg .ic{width:16px;height:16px;color:var(--soft)}

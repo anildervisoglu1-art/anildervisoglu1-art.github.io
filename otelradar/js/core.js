@@ -96,6 +96,12 @@ export function moved(a, b) {
 
 // İl aramasında çerçeveye giren komşu il otellerini ayırır. İl bilgisi olmayan otel elenmez.
 export const inProvince = (h, il) => !il || !h.il || norm(h.il).includes(norm(il));
+// Türkçe tamlayan eki: Muğla'nın, İzmir'in, Ordu'nun.
+export function genitive(s) {
+  const v = [...s.toLocaleLowerCase('tr-TR')].filter((c) => 'aeıioöuüâî'.includes(c)).pop();
+  const e = { a: 'ı', ı: 'ı', â: 'ı', e: 'i', i: 'i', î: 'i', o: 'u', u: 'u', ö: 'ü', ü: 'ü' }[v];
+  return `${s}'${/[aeıioöuüâî]$/i.test(s) ? 'n' : ''}${e}n`;
+}
 export const within = (o, i) => !!o && i.south >= o.south && i.north <= o.north && i.west >= o.west && i.east <= o.east;
 // En sık geçen ilçe: harita aramasına anlaşılır bir ad verir.
 export function areaName(list) {
