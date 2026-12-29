@@ -54,7 +54,6 @@ export function applyFilters(list, f) {
 }
 
 export const isGood = (h) => h.rating >= 4.5 && h.count >= 100;       // "Yakın ve iyi"
-export const isGem = (h) => h.rating >= 4.5 && h.count >= 50 && h.count < 1000; // "Az bilinen"
 export function sortHotels(list, mode, ref) {
   const name = (a, b) => a.name.localeCompare(b.name, 'tr');
   const by = {
@@ -63,7 +62,6 @@ export function sortHotels(list, mode, ref) {
     count: (a, b) => (b.count ?? 0) - (a.count ?? 0),
     near: (a, b) => (distanceKm(ref, a) ?? Infinity) - (distanceKm(ref, b) ?? Infinity) || 0,
     good: (a, b) => isGood(b) - isGood(a) || by.near(a, b),
-    gem: (a, b) => isGem(b) - isGem(a) || by.rec(a, b),
   };
   return [...list].sort((a, b) => by[mode](a, b) || name(a, b));
 }

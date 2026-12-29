@@ -327,13 +327,12 @@ function renderHome() {
 }
 
 /* ---------- liste ---------- */
-const SORTS = { // kısa ad, tam ad, açıklama
+const SORTS = { // kısa ad, tam ad, açıklama. "near" yalnızca üstteki "Merkeze yakın" düğmesiyle açılır
   rec: ['Önerilen', 'Önerilen', () => 'Puan ve yorum sayısı birlikte hesaplanır'],
   rating: ['En yüksek puan', 'En yüksek puan', () => 'Yorumu az olan oteller de üste çıkabilir'],
   count: ['En çok yorum', 'En çok değerlendirilen', () => 'En çok kişinin puan verdiği oteller önce'],
   near: ['En yakın', 'En yakın', () => (byUser() ? 'Senin konumuna göre' : 'Aradığın yerin merkezine göre')],
   good: ['Yakın ve iyi', 'Yakın ve yüksek puanlı', () => `4,5 ve üstü puanlı, en az 100 yorumlu oteller önce, ${byUser() ? 'sana' : 'merkeze'} yakından uzağa`],
-  gem: ['Az bilinen', 'Az bilinen, çok beğenilen', () => '4,5 ve üstü puanlı, 50 ile 999 arası yorumlu oteller önce'],
 };
 const QUICK = [['min', 4, `4,0+${star}`], ['min', 4.5, `4,5+${star}`], ['count', 100, '100+ yorum'], ['count', 500, '500+ yorum'], ['child', true, 'Çocuklara uygun']];
 const toolbar = () => {
@@ -722,7 +721,7 @@ function drawFilters() {
   $('#f-min').addEventListener('input', (e) => { F.min = Math.min(5, C.parseNum(e.target.value)); okb(); });
   $('#f-count').addEventListener('input', (e) => { F.count = Math.round(C.parseNum(e.target.value.replace(/[.\s]/g, ''))); okb(); });
 }
-const sortSheet = () => openSheet('Sırala', `<div class="lines">${Object.entries(SORTS).map(([k, [, t, why]]) => `<button data-act="set-sort" data-id="${k}" aria-pressed="${S.sort === k}"><span>${t}<small>${why()}</small></span><i class="box ${S.sort === k ? 'on' : ''}">${S.sort === k ? ic('check') : ''}</i></button>`).join('')}</div>`);
+const sortSheet = () => openSheet('Sırala', `<div class="lines">${Object.entries(SORTS).filter(([k]) => k !== 'near').map(([k, [, t, why]]) => `<button data-act="set-sort" data-id="${k}" aria-pressed="${S.sort === k}"><span>${t}<small>${why()}</small></span><i class="box ${S.sort === k ? 'on' : ''}">${S.sort === k ? ic('check') : ''}</i></button>`).join('')}</div>`);
 const whySheet = () => openSheet('Önerilen sıralama', `<p>Az oyla alınan yüksek puan yanıltabilir. Bu yüzden her otele, sıralama sırasında <b>${C.PRIOR_WEIGHT} adet ${C.fmtRating(C.PRIOR_MEAN)}</b> puanlık sanal oy eklenmiş gibi hesap yapılır (Bayes ortalaması).</p><p>Çok değerlendirilen otelde bu ek oyların etkisi kaybolur, az değerlendirilen otel ise ortalamaya yaklaşır. Örneğin 20 değerlendirmeli 4,9'luk bir otel, 10.000 değerlendirmeli 4,8'lik otelin önüne geçemez.</p><p><b>Yorum etiketi</b> otelin kalitesini değil, puanın kaç kişiye dayandığını söyler. 100'den az değerlendirme: Az yorum. 100 ile 999 arası: Yeterli yorum. 1.000 ve üstü: Çok yorum.</p><p>Kartta gördüğün puan her zaman Google'ın kendi puanıdır, değiştirilmez. Bu sıralama OtelRadar'a aittir, Google'ın değerlendirmesi değildir.</p>`, '<button class="btn wide" data-act="close">Anladım</button>');
 const limitSheet = () => openSheet('Sonuç sınırı', limits(S.search));
 function keySheet() {
