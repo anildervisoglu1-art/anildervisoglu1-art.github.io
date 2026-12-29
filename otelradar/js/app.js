@@ -32,6 +32,8 @@ const I = {
   photo: '<rect x="3.500" y="5" width="17" height="14" rx="2.500"/><circle cx="9" cy="10" r="1.600"/><path d="m4 17 5-4.500 3.500 3 3-2.500 4.500 4"/>',
   route: '<path d="M12 2.800 21.200 12 12 21.200 2.800 12z"/><path d="M9 14.500V12a1.500 1.500 0 0 1 1.500-1.500H15M13 8.500l2 2-2 2"/>',
   share: '<path d="M12 15V3.500M8 7l4-3.500L16 7M6 11H5v9.500h14V11h-1"/>',
+  sort: '<path d="M7 4.500v15M3.500 16 7 19.500l3.500-3.500M17 19.500v-15M13.500 8 17 4.500 20.500 8"/>',
+  down: '<path d="m6 9.500 6 6 6-6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
   clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>', info: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 7.800v.2"/>',
   bed: '<path d="M3.500 18.500V6M3.500 15h17v3.500M20.500 15v-2a3 3 0 0 0-3-3H10v5"/><circle cx="6.800" cy="11.300" r="1.500"/>',
@@ -337,11 +339,15 @@ const SORTS = { // düğme adı, açıklama
   count: [() => 'En çok değerlendirilen', () => 'En çok kişinin puan verdiği oteller önce.'],
   rating: [() => 'En yüksek puanlı', () => 'Az değerlendirilen oteller de üste çıkabilir.'],
 };
-const QUICK = [['min', 4, `4,0+${star}`], ['min', 4.5, `4,5+${star}`], ['count', 100, '100+ yorum'], ['count', 500, '500+ yorum'], ['child', true, 'Çocuklara uygun']];
-const toolbar = () => {
-  const f = S.filters, n = C.activeCount(f), quick = QUICK.map(([k, v, t]) => `<button class="tool ${f[k] === v ? 'on' : ''}" data-act="quick" data-k="${k}" data-v="${v}" aria-pressed="${f[k] === v}">${t}</button>`);
-  return `<div class="tools"><button class="tool main" data-act="filters">${ic('filter')}Filtrele${n ? ` (${n})` : ''}</button>${quick.join('')}</div>`;
+
+const toolbar = (sort) => {
+  const n = C.activeCount(S.filters);
+  return `<div class="tools"><button class="tool main ${n ? 'on' : ''}" data-act="filters">${ic('filter')}Filtrele${n ? ` (${n})` : ''}</button>${sort ? `<button class="tool so" data-act="sort">${ic('sort')}<span><small>Sırala</small><b>${SORTS[S.sort][0]()}</b></span>${ic('down')}</button>` : ''}</div>`;
 };
+function sortSheet() {
+  openSheet('Sırala', `<div class="sorts" role="group" aria-label="Sırala">${Object.entries(SORTS).map(([k, [t, d]]) => `<button class="${S.sort === k ? 'on' : ''}" data-act="set-sort" data-id="${k}" aria-pressed="${S.sort === k}"><span><b>${t()}</b><small>${d()}</small></span>${S.sort === k ? ic('check') : ''}</button>`).join('')}</div>`);
+  sheet.classList.add('low');
+}
 const WHY = { trust: 'Puanı en güçlü', near: () => (byUser() ? 'Sana en yakın' : 'Merkeze en yakın'), count: 'En çok değerlendirilen', rating: 'En yüksek puanlı (50+\u00a0yorum)' };
 const WHY_IC = { trust: 'mark', near: 'pin', count: 'chat', rating: 'trophy' };
 // Yana kayan öne çıkanlar. İlk neden üstte yazar, ötekiler ilgili sayının altında.
@@ -352,7 +358,7 @@ function picksBox(list) {
   return `<section class="one picks"><svg class="rings" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="60"/><circle cx="200" cy="200" r="110"/><circle cx="200" cy="200" r="160"/><circle cx="200" cy="200" r="199"/></svg><div class="one-h"><h2>Öne çıkan oteller</h2><span class="lg">${LOGO}</span></div><div class="vit">${p.map(({ why, h }) => { const d = C.fmtKm(distKm(h)), c = has(why, 'count'), n = has(why, 'near'); return `<article class="pick ${h.photos?.length ? 'pic' : ''}" data-hotel="${esc(h.id)}"><div class="bas">${lead(h)}<div class="card-b">${why1(why[0])}${has(why, 'rating') ? why1('rating') : ''}<h3><a href="#/otel/${esc(h.id)}">${esc(h.name)}</a></h3>
     ${h.photos?.length ? rate(h) : ''}${trustTag(h)}</div></div><div class="olcu">${h.count ? `<div class="${c ? 'vur' : ''}"><b>${C.fmtCount(h.count)} <i>değerlendirme</i></b><span>${c ? WHY.count : "Google'da"}</span></div>` : ''}${d ? `<div class="km ${n ? 'vur' : ''}"><b>${d}</b><span>${n ? 'En yakın' : byUser() ? 'Sana' : 'Merkeze'}</span></div>` : ''}</div>${heartBtn(h)}</article>`; }).join('')}</div></section>`;
 }
-const sortRow = () => `<div class="sorts" role="group" aria-label="Sırala">${Object.entries(SORTS).map(([k, [t]]) => `<button class="${S.sort === k ? 'on' : ''}" data-act="set-sort" data-id="${k}" aria-pressed="${S.sort === k}">${t()}</button>`).join('')}</div><p class="s-why">${SORTS[S.sort][1]()}${S.sort === 'rec' ? ' <button class="link" data-act="why">Nasıl sıralanıyor?</button>' : ''}</p>`;
+const sortRow = () => `<p class="s-why">${SORTS[S.sort][1]()}${S.sort === 'rec' ? ' <button class="link" data-act="why">Nasıl sıralanıyor?</button>' : ''}</p>`;
 function limits(s) {
   if (s.loading) return '';
   const err = s.error ? `<p class="warn">${esc(s.error.message)}</p>` : '';
@@ -364,10 +370,10 @@ function renderList() {
   const s = S.search, el = $('#v-list');
   if (!s) { el.innerHTML = `<div class="page"><div class="empty-s"><h2>${S.recents[0] ? 'Liste kapandı' : 'Henüz arama yapmadın'}</h2>${S.recents[0] ? `<p>Sayfa yenilenince liste bellekten silinir.</p><button class="btn" data-act="recent" data-i="0">Son aramana dön: ${esc(S.recents[0].label)}</button>` : ''}<button class="btn ${S.recents[0] ? 'ghost' : ''}" data-act="search">Bölge ara</button></div></div>`; return; }
   const list = visible();
-  const y = el.scrollTop, tx = $('.tools', el)?.scrollLeft ?? 0, sx = $('.sorts', el)?.scrollLeft ?? 0, vx = S.search.key === el.dataset.key ? $('.vit', el)?.scrollLeft ?? 0 : 0; el.dataset.key = S.search.key;
+  const y = el.scrollTop, vx = S.search.key === el.dataset.key ? $('.vit', el)?.scrollLeft ?? 0 : 0; el.dataset.key = S.search.key;
   const common = commonPlace(list), sub = s.ilce ? s.il : s.il ? 'İl geneli' : AREAS.find((x) => x.name === s.label)?.sub;
   const count = s.loading ? `${s.hotels.length} otel bulundu, sürüyor` : `${list.length}${list.length !== s.hotels.length ? ` / ${s.hotels.length}` : ''} otel`;
-  const head = `<div class="top"><div class="top-r"><a class="round plain" href="#/" aria-label="Ana sayfaya dön">${ic('back')}</a><button class="title" data-act="search"><b>${esc(s.label)}</b><span>${sub && sub !== s.label ? `${esc(sub)} · ` : ''}${count}</span></button><button class="round plain" data-act="search" aria-label="Başka yer ara">${ic('search')}</button><a class="round plain" href="#/harita" aria-label="Haritada göster">${ic('map')}</a></div>${toolbar()}</div>`;
+  const head = `<div class="top"><div class="top-r"><a class="round plain" href="#/" aria-label="Ana sayfaya dön">${ic('back')}</a><button class="title" data-act="search"><b>${esc(s.label)}</b><span>${sub && sub !== s.label ? `${esc(sub)} · ` : ''}${count}</span></button><button class="round plain" data-act="search" aria-label="Başka yer ara">${ic('search')}</button><a class="round plain" href="#/harita" aria-label="Haritada göster">${ic('map')}</a></div>${toolbar(true)}</div>`;
   let body;
   if (s.error && !s.hotels.length) body = problem(s.error, 'retry');
   else if (!s.hotels.length && s.loading) body = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
@@ -379,7 +385,7 @@ function renderList() {
   const fresh = !s.loading && list.length && !s.shown; if (fresh) s.shown = true; // halkalar yalnızca ilk gösterimde dolar
   el.innerHTML = `<div class="page${fresh ? ' fresh' : ''}">${head}${body}</div>`;
   $$('.ph[data-photo]', el).forEach((p) => { const k = kept.get(phKey(p)); if (k) p.replaceWith(k); });
-  el.scrollTop = y; $('.tools', el).scrollLeft = tx; if ($('.sorts', el)) $('.sorts', el).scrollLeft = sx; if (vx && $('.vit', el)) $('.vit', el).scrollLeft = vx; watchPhotos(el);
+  el.scrollTop = y; if (vx && $('.vit', el)) $('.vit', el).scrollLeft = vx; watchPhotos(el);
 }
 let painting = false;
 function paint() { if (painting) return; painting = true; requestAnimationFrame(() => { painting = false; renderList(); renderMap(); renderTray(); }); }
@@ -418,7 +424,7 @@ function filterWords() {
   return w.join(', ');
 }
 function renderMapTop() {
-  const s = S.search, list = visible(), tx = $('#map-top .tools')?.scrollLeft ?? 0;
+  const s = S.search, list = visible();
   // Taranmış ve eksiksiz bir alanın içinde yakınlaşınca yeniden arama önerilmez.
   const show = M && lastRect && !s?.loading && C.moved(s?.rect, lastRect) && !(s && !s.saturated.length && !s.error && C.within(s.rect, lastRect));
   const hid = hiddenCount(); let pill = '';
@@ -427,7 +433,6 @@ function renderMapTop() {
   else if (show) pill = `<button class="pill act" data-act="area">${ic('search')}Bu alanda ara</button>`;
   else if (s?.saturated.length) pill = `<button class="pill" data-act="limit">60 sonuç sınırı, eksik olabilir ${ic('info')}</button>`;
   $('#map-top').innerHTML = `<button class="searchbar" data-act="search">${ic('search')}<span class="${s ? 'has' : ''}">${s ? esc(s.label) : 'Bölge ara'}</span>${s ? `<small>${hid ? `${list.length} / ${s.hotels.length}` : list.length} otel</small>` : ''}</button>${toolbar()}<div class="pill-w">${pill}${hid && list.length ? `<button class="pill hid" data-act="reset">Filtren ${hid} oteli gizliyor <b>Hepsini göster</b></button>` : ''}</div>`;
-  $('#map-top .tools').scrollLeft = tx;
 }
 function renderMap() {
   renderMapTop();
@@ -551,7 +556,7 @@ async function renderFavs() {
   const el = $('#v-favs'), no = ++favNo;
   const cur = S.lists.find((l) => l.id === S.listId); if (!cur) S.listId = 'all';
   const ids = cur ? cur.ids : favIds();
-  const head = `<h1 class="pt">Favoriler</h1><div class="scroll lists"><button class="chip ${cur ? '' : 'on'}" data-act="list" data-id="all">Tümü ${favIds().length}</button>${S.lists.map((l) => `<button class="chip ${l === cur ? 'on' : ''}" data-act="list" data-id="${esc(l.id)}">${esc(l.name)} ${l.ids.length}</button>`).join('')}<button class="chip" data-act="new-list">${ic('plus')}Yeni liste</button></div>${cur ? `<div class="row-h"><span class="sub">${esc(cur.name)}</span><span><button class="link" data-act="ren-list">Adını değiştir</button><button class="link del" data-act="del-list">Listeyi sil</button></span></div>` : ''}`;
+  const head = `<h1 class="pt">Favoriler</h1><div class="wrap lists"><button class="chip ${cur ? '' : 'on'}" data-act="list" data-id="all">Tümü ${favIds().length}</button>${S.lists.map((l) => `<button class="chip ${l === cur ? 'on' : ''}" data-act="list" data-id="${esc(l.id)}">${esc(l.name)} ${l.ids.length}</button>`).join('')}<button class="chip" data-act="new-list">${ic('plus')}Yeni liste</button></div>${cur ? `<div class="row-h"><span class="sub">${esc(cur.name)}</span><span><button class="link" data-act="ren-list">Adını değiştir</button><button class="link del" data-act="del-list">Listeyi sil</button></span></div>` : ''}`;
   if (!ids.length) { el.innerHTML = `<div class="page pad">${head}<div class="empty-s"><h2>Bu liste boş</h2><p>Bir otelin kalp simgesine dokunup bu listeye ekleyebilirsin.</p><button class="btn" data-act="search">Otel ara</button></div></div>`; return; }
   if (!ids.every((id) => S.db.has(id))) el.innerHTML = `<div class="page pad">${head}<div class="skel"></div></div>`;
   const got = await fill(ids, false); if (no !== favNo) return;
@@ -613,7 +618,7 @@ function toggleCompare(id) {
 const sheet = $('#sheet');
 function openSheet(title, body, foot = '', full = false) {
   $('#sheet-in').innerHTML = `<div class="grab"></div><header><h2>${title}</h2><button class="round plain" data-act="close" aria-label="Kapat">${ic('close')}</button></header><div class="sheet-b">${body}</div>${foot ? `<footer>${foot}</footer>` : ''}`;
-  sheet.classList.toggle('full', full); if (!sheet.open) sheet.showModal(); mark();
+  sheet.classList.toggle('full', full); sheet.classList.remove('low'); if (!sheet.open) sheet.showModal(); mark();
 }
 // Açık ekran tarayıcı geçmişinde bir adımdır: geri kaydırmak sayfadan çıkmaz, yalnızca ekranı kapatır.
 let unwinding = false, goAfter = null;
@@ -715,11 +720,10 @@ function drawFilters() {
   const ch = (on, act, val, t) => `<button class="chip ${on ? 'on' : ''}" data-act="${act}" data-v="${esc(val)}" aria-pressed="${on}">${t}</button>`;
   const s = S.search, okText = () => (!s ? 'Uygula' : needsNew(F) ? 'Uygula ve yeniden ara' : `${C.applyFilters(s.hotels, F).length} oteli göster`);
   const more = F.kinds.length + [F.dogs, F.freeParking, F.phrase].filter(Boolean).length;
-  const rows = $$('.sheet-b .scroll').map((x) => x.scrollLeft);
   openSheet('Filtrele', `
-    <h3>Hazır seçim</h3><div class="scroll">${C.PRESETS.map((p) => ch(F.min === p.min && F.count === p.count, 'f-pre', p.id, `<b>${p.label}</b> ${C.fmtRating(p.min)}+ / ${C.fmtCount(p.count)}+`)).join('')}</div>
-    <h3>Google puanı</h3><div class="scroll">${ch(!F.min, 'f-min', 0, 'Hepsi')}${MINS.map((m) => ch(F.min === m, 'f-min', m, `${C.fmtRating(m)}+`)).join('')}</div>
-    <h3>En az değerlendirme</h3><div class="scroll">${ch(!F.count, 'f-count', 0, 'Hepsi')}${COUNTS.map((m) => ch(F.count === m, 'f-count', m, `${C.fmtCount(m)}+`)).join('')}</div>
+    <h3>Hazır seçim</h3><div class="grid3">${C.PRESETS.map((p) => ch(F.min === p.min && F.count === p.count, 'f-pre', p.id, `<b>${p.label}</b><span>${C.fmtRating(p.min)}+ / ${C.fmtCount(p.count)}+</span>`)).join('')}</div>
+    <h3>Google puanı</h3><div class="grid5">${ch(!F.min, 'f-min', 0, 'Hepsi')}${MINS.map((m) => ch(F.min === m, 'f-min', m, `${C.fmtRating(m)}+`)).join('')}</div>
+    <h3>En az değerlendirme</h3><div class="grid5">${ch(!F.count, 'f-count', 0, 'Hepsi')}${COUNTS.map((m) => ch(F.count === m, 'f-count', m, `${C.fmtCount(m)}+`)).join('')}</div>
     <h3>Aile</h3><div class="wrap">${ch(F.child, 'f-bool', 'child', 'Çocuklara uygun')}</div><p class="fine">Yalnızca Google'da "evet" olarak işaretli oteller kalır.</p>
     <details id="f-more" ${moreOpen || more ? 'open' : ''}><summary>Daha fazla filtre${more ? ` (${more})` : ''}</summary>
     <h3>Kendi sınırın</h3><div class="ownr"><label>Puan<input id="f-min" inputmode="decimal" placeholder="4,3" value="${F.min ? String(F.min).replace('.', ',') : ''}"></label><label>Değerlendirme<input id="f-count" inputmode="numeric" placeholder="750" value="${F.count || ''}"></label></div>
@@ -727,7 +731,7 @@ function drawFilters() {
     <h3>Google'da işaretli özellikler</h3><div class="wrap">${ch(F.dogs, 'f-bool', 'dogs', 'Evcil hayvan kabul eden')}${ch(F.freeParking, 'f-bool', 'freeParking', 'Ücretsiz otopark')}</div>
     <h3>Google'da bu ifadeyle ara</h3><p class="sub">Doğrulanmış filtre değildir, sonucu otelden teyit et.</p><div class="wrap">${PHRASES.map((p) => ch(F.phrase === p, 'f-phrase', p, p)).join('')}</div></details>`,
   `<button class="btn ghost" data-act="f-reset">Temizle</button><button class="btn grow" data-act="f-ok">${okText()}</button>`, true);
-  if (was) { $('.sheet-b').scrollTop = y; $$('.sheet-b .scroll').forEach((x, k) => { x.scrollLeft = rows[k] ?? 0; }); }
+  if (was) { $('.sheet-b').scrollTop = y; }
   $('#f-more').addEventListener('toggle', (e) => { moreOpen = e.target.open; });
   const okb = () => { $('#sheet [data-act="f-ok"]').textContent = okText(); };
   $('#f-min').addEventListener('input', (e) => { F.min = Math.min(5, C.parseNum(e.target.value)); okb(); });
@@ -824,7 +828,7 @@ const A = {
   'cmp-clear': () => { S.compare = []; store.set('compare', []); syncButtons(); }, 'cmp-unk': () => { S.showUnk = !S.showUnk; renderCompare(); },
   weight: (d) => { S.weights[d.id] = ((S.weights[d.id] ?? 0) + 1) % 3; store.set('weights', S.weights); renderCompare(); }, 'cmp-retry': renderCompare,
   'set-sort': (d) => { S.sort = d.id; closeSheet(); paint(); requestAnimationFrame(() => { const el = $('#v-list'), x = $('.allh', el); if (x) el.scrollTop += x.getBoundingClientRect().top - $('.top', el).getBoundingClientRect().bottom - 6; }); }, // sıralanan listenin başı görünür
-  quick: (d) => { const v = d.v === 'true' ? true : +d.v, off = S.filters[d.k] === v; setF({ [d.k]: off ? (v === true ? false : 0) : v }); },
+  sort: sortSheet,
   reset: () => setF(C.emptyFilters()),
   'f-pre': (d) => { const p = C.PRESETS.find((x) => x.id === d.v); F.min = p.min; F.count = p.count; drawFilters(); }, 'f-min': (d) => { F.min = +d.v; drawFilters(); }, 'f-count': (d) => { F.count = +d.v; drawFilters(); },
   'f-kind': (d) => { F.kinds = F.kinds.includes(d.v) ? F.kinds.filter((x) => x !== d.v) : [...F.kinds, d.v]; drawFilters(); }, 'f-bool': (d) => { F[d.v] = !F[d.v]; drawFilters(); }, 'f-phrase': (d) => { F.phrase = F.phrase === d.v ? '' : d.v; drawFilters(); },
