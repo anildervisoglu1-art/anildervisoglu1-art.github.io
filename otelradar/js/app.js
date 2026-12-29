@@ -176,17 +176,19 @@ const pMark = (st) => `<span class="pk ${st ?? 'un'}" role="img" aria-label="${{
 const kidOf = (h) => { const m = store.get('kid', {})[h.id]; return m ? { state: m, src: 'me' } : C.adultOnly(h.name) ? { state: 'bad', src: 'name' } : null; };
 const kMark = (st) => `<span class="pk kid ${st ?? 'un'}" role="img" aria-label="${{ good: 'Bebek kabul ediyor', bad: 'Bebek kabul etmiyor' }[st] ?? 'Bebek kabulü bilinmiyor'}">${ic('baby')}</span>`;
 const parkTag = (h) => { const p = parkOf(h), k = kidOf(h); return `${p ? pMark(p.state) : ''}${k ? kMark(k.state) : ''}`; };
+// Google'da otel adı, yeri ve konuyla hazır arama açar. Sonuç okunmaz, kullanıcı bakıp kendisi işaretler.
+const askWeb = (h, words, t) => `<a class="btn ghost wide askw" href="https://www.google.com/search?q=${encodeURIComponent([h.name, place(h).replace(/,/g, ''), words].filter(Boolean).join(' '))}" target="_blank" rel="noopener">${ic('search')}${t}</a>`;
 const markBtns = (h, k, x, mark, items) => `<div class="pkc">${items.map(([v, t]) => { const on = x?.src === 'me' && x.state === v; return `<button class="chip ${on ? 'on' : ''}" data-act="mark" data-k="${k}" data-id="${esc(h.id)}" data-v="${v}" aria-pressed="${on}">${mark(v)}${t}</button>`; }).join('')}</div>`;
 function kidBox(h) {
   const k = kidOf(h), t = k?.src === 'name' ? 'Yetişkin oteli olabilir' : { good: 'Bebek kabul ediyor', bad: 'Bebek kabul etmiyor' }[k?.state] ?? 'Bebek kabulü bilinmiyor';
   const note = k?.src === 'me' ? 'Senin işaretin.' : k ? 'Otelin adında öyle yazıyor. Otele sorup kesinleştir.' : 'Google bu bilgiyi vermiyor. Rezervasyondan önce otele sor.';
-  return `<div class="pkh kidr">${kMark(k?.state)}<div><b>${t}</b><p>${note}</p></div></div><p class="pkq">Otelden öğrendiysen işaretle:</p>${markBtns(h, 'kid', k, kMark, [['good', 'Kabul ediyor'], ['bad', 'Etmiyor']])}`;
+  return `<div class="pkh kidr">${kMark(k?.state)}<div><b>${t}</b><p>${note}</p></div></div>${askWeb(h, 'bebek kabul ediyor mu', 'Bebek bilgisini ara')}<p class="pkq">Öğrendiysen işaretle:</p>${markBtns(h, 'kid', k, kMark, [['good', 'Kabul ediyor'], ['bad', 'Etmiyor']])}`;
 }
 function parkBox(h) {
   const p = parkOf(h), t = !p ? 'Otopark bilgisi yok' : p.src === 'google' ? p.text : p.state === 'good' ? 'Park etmek sorun değil' : 'Otoparkta sorun var';
   const from = !p ? '' : p.src === 'me' ? 'Senin işaretin.' : p.src === 'google' ? "Google'daki otel bilgisinden." : `"${esc(p.text)}" <span class="by2">${esc(p.by)}, Google yorumu.</span>`;
   const note = p?.src === 'review' ? "Google'ın verdiği en fazla 5 yoruma bakıldı." : p?.src === 'me' ? '' : S.cfg?.demo ? 'Ücretsiz anahtar yorumları vermiyor, yorumlara bakılamadı.' : 'Gelen yorumlarda otoparktan söz edilmiyor.';
-  return `<section class="pkb"><div class="pkh">${pMark(p?.state)}<div><b>${t}</b>${from || note ? `<p>${from}${from && note ? ' ' : ''}${note}</p>` : ''}</div></div><p class="pkq">Yorumları okuduysan kendin işaretle:</p>${markBtns(h, 'park', p, pMark, [['good', 'Park kolay'], ['bad', 'Sorunlu']])}${kidBox(h)}</section>`;
+  return `<section class="pkb"><div class="pkh">${pMark(p?.state)}<div><b>${t}</b>${from || note ? `<p>${from}${from && note ? ' ' : ''}${note}</p>` : ''}</div></div>${askWeb(h, 'otopark', 'Otopark bilgisini ara')}<p class="pkq">Öğrendiysen işaretle:</p>${markBtns(h, 'park', p, pMark, [['good', 'Park kolay'], ['bad', 'Sorunlu']])}${kidBox(h)}</section>`;
 }
 const cntRow = (h) => `<div class="cr">${h.photos?.length || !h.rating ? rate(h) : `<p class="rate"><span class="n">${C.fmtCount(h.count)} değerlendirme</span></p>`}${parkTag(h)}</div>`;
 const lead = (h) => (h.photos?.length ? photo(h) : tile(h));
