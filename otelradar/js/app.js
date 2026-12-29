@@ -157,7 +157,8 @@ const phoUrl = (h) => web(h.photosUri) ?? web(h.mapsUri) ?? `https://www.google.
 // Fotoğraflar, Yorumlar ve Karşılaştır yalnızca otel sayfasında durur, liste sade kalır.
 const hotelActs = (h) => `<div class="c-acts${h.photos?.length || !h.count ? '' : ' three'}">${h.photos?.length ? '' : `<a class="fo" href="${esc(phoUrl(h))}" target="_blank" rel="noopener" aria-label="Fotoğraflar: ${esc(h.name)}">${ic('photo')}Fotoğraflar</a>`}${h.count ? `<a class="rv" href="${esc(revUrl(h))}" target="_blank" rel="noopener" aria-label="Yorumları oku: ${esc(h.name)}">${ic('chat')}Yorumlar</a>` : ''}${cmpBtn(h)}</div>`;
 const attr = (h) => (h.attributions?.length ? `<p class="fine">Kaynak: ${h.attributions.map((a) => (web(a.uri) ? `<a href="${esc(a.uri)}" target="_blank" rel="noopener">${esc(a.name)}</a>` : esc(a.name))).join(', ')}</p>` : '');
-const trustTag = (h) => { const t = C.trust(h); return t ? `<em class="tr ${{ 'Az yorum': 'lo', 'Yeterli yorum': 'mid', 'Çok yorum': 'hi' }[t]}">${t}</em>` : ''; };
+// Dolu yeşil rozet yalnızca puanı da 4,0 ve üstü olan çok yorumlu otele verilir: düşük puanlı otel övülmüş gibi görünmez.
+const trustTag = (h) => { const t = C.trust(h), hi = t === 'Çok yorum' && h.rating >= 4; return t ? `<em class="tr ${hi ? 'hi' : { 'Az yorum': 'lo', 'Yeterli yorum': 'mid', 'Çok yorum': 'flat-tr' }[t]}">${hi ? ic('check') : ''}${t}</em>` : ''; };
 const tile = (h) => `<div class="tile ${h.rating >= 4.5 ? 'good' : ''}"><b>${C.fmtRating(h.rating)}</b>${h.rating ? star : ''}</div>`;
 function card(h) {
   if (!h.photos?.length) return flat(h);
@@ -171,7 +172,7 @@ function card(h) {
 function flat(h) {
   const where = [place(h) || 'Konum bilgisi yok', distText(h)].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join('');
   return `<article class="card flat" data-hotel="${esc(h.id)}">${tile(h)}<div class="card-b"><h3><a href="#/otel/${esc(h.id)}">${esc(h.name)}</a></h3>
-    <p class="cnt">${h.rating ? `${C.fmtCount(h.count)} değerlendirme${trustTag(h)}` : 'Henüz Google puanı yok'}</p><p class="where dots">${where}</p>${h.kind && h.kind !== 'Otel' ? `<em class="tag">${esc(h.kind)}</em>` : ''}
+    <p class="cnt">${h.rating ? `${C.fmtCount(h.count)} değerlendirme${trustTag(h)}` : 'Henüz Google puanı yok'}</p><p class="where dots">${where}</p>${h.kind && h.kind !== 'Otel' && h.kind.length < 18 ? `<em class="tag">${esc(h.kind)}</em>` : ''}
     ${h.status === 'CLOSED_TEMPORARILY' ? '<p class="warn">Geçici olarak kapalı</p>' : ''}${attr(h)}</div>${heartBtn(h)}</article>`;
 }
 const problem = (e, act) => `<div class="empty-s"><h2>${e.code === 'SETUP' ? 'Google bağlantısı bekleniyor' : 'Sonuçlar alınamadı'}</h2><p>${esc(e.message)}</p>${e.code === 'SETUP' ? '<button class="btn" data-act="setup">Kurulum adımları</button>' : e.code === 'KEY' ? '<button class="btn" data-act="setup">Google anahtarını değiştir</button>' : `<button class="btn" data-act="${act}">Yeniden dene</button>`}</div>`;
