@@ -53,6 +53,8 @@ export function applyFilters(list, f) {
     && (!f.child || h.child === true) && (!f.dogs || h.dogs === true) && (!f.freeParking || h.freeParking === true));
 }
 
+export const isGood = (h) => h.rating >= 4.5 && h.count >= 100;       // "Yakın ve iyi"
+export const isGem = (h) => h.rating >= 4.5 && h.count >= 50 && h.count < 1000; // "Az bilinen"
 export function sortHotels(list, mode, ref) {
   const name = (a, b) => a.name.localeCompare(b.name, 'tr');
   const by = {
@@ -60,8 +62,10 @@ export function sortHotels(list, mode, ref) {
     rating: (a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.count ?? 0) - (a.count ?? 0),
     count: (a, b) => (b.count ?? 0) - (a.count ?? 0),
     near: (a, b) => (distanceKm(ref, a) ?? Infinity) - (distanceKm(ref, b) ?? Infinity) || 0,
-  }[mode];
-  return [...list].sort((a, b) => by(a, b) || name(a, b));
+    good: (a, b) => isGood(b) - isGood(a) || by.near(a, b),
+    gem: (a, b) => isGem(b) - isGem(a) || by.rec(a, b),
+  };
+  return [...list].sort((a, b) => by[mode](a, b) || name(a, b));
 }
 
 export function mergeById(old, more) {

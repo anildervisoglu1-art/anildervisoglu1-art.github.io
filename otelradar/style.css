@@ -175,3 +175,5 @@ body[data-view=detail] #toast{bottom:calc(var(--tab) + 88px)}
 .tag{display:inline-block;font-style:normal;font-size:13px;color:var(--soft);background:#efede6;border-radius:7px;padding:2px 8px;margin-top:6px}
 .det .c-acts{margin:0 0 18px}.det .two .btn{flex:1}
 body[data-view=list] #tray:has(.pill):before{content:"";position:absolute;inset:-26px 0 0;z-index:-1;background:linear-gradient(#faf9f600,var(--paper) 45%);pointer-events:none}#tray .pill{background:var(--ink);color:#fff}
+.allh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 var(--pad);margin:0 0 12px}.allh h2{font-size:19px;min-width:0}.allh button{flex:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px 0 16px;border-radius:22px;background:var(--teal2);color:#075b59;font-size:14.5px;font-weight:650;white-space:nowrap}.allh .ic{width:17px;height:17px;transform:rotate(90deg)}
+@media(max-width:350px){.allh h2{font-size:16px;white-space:nowrap}.allh button{padding:0 9px 0 12px;font-size:13.5px}}

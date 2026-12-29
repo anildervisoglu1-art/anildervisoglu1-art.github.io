@@ -327,17 +327,24 @@ function renderHome() {
 }
 
 /* ---------- liste ---------- */
-const SORTS = { rec: 'Önerilen', rating: 'En yüksek Google puanı', count: 'En fazla değerlendirme', near: 'En yakın' };
+const SORTS = { // kısa ad, tam ad, açıklama
+  rec: ['Önerilen', 'Önerilen', () => 'Puan ve yorum sayısı birlikte hesaplanır'],
+  rating: ['En yüksek puan', 'En yüksek puan', () => 'Yorumu az olan oteller de üste çıkabilir'],
+  count: ['En çok yorum', 'En çok değerlendirilen', () => 'En çok kişinin puan verdiği oteller önce'],
+  near: ['En yakın', 'En yakın', () => (byUser() ? 'Senin konumuna göre' : 'Aradığın yerin merkezine göre')],
+  good: ['Yakın ve iyi', 'Yakın ve yüksek puanlı', () => `4,5 ve üstü puanlı, en az 100 yorumlu oteller önce, ${byUser() ? 'sana' : 'merkeze'} yakından uzağa`],
+  gem: ['Az bilinen', 'Az bilinen, çok beğenilen', () => '4,5 ve üstü puanlı, 50 ile 999 arası yorumlu oteller önce'],
+};
 const QUICK = [['min', 4, `4,0+${star}`], ['min', 4.5, `4,5+${star}`], ['count', 100, '100+ yorum'], ['count', 500, '500+ yorum'], ['child', true, 'Çocuklara uygun']];
 const toolbar = () => {
   const f = S.filters, n = C.activeCount(f);
-  return `<div class="tools"><button class="tool ${n ? 'on' : ''}" data-act="filters">${ic('filter')}Filtrele${n ? ` (${n})` : ''}</button><button class="tool" data-act="sort">${ic('sort')}${SORTS[S.sort]}</button>${QUICK.map(([k, v, t]) => `<button class="tool ${f[k] === v ? 'on' : ''}" data-act="quick" data-k="${k}" data-v="${v}" aria-pressed="${f[k] === v}">${t}</button>`).join('')}<button class="tool ${S.sort === 'near' ? 'on' : ''}" data-act="set-sort" data-id="${S.sort === 'near' ? 'rec' : 'near'}" aria-pressed="${S.sort === 'near'}">${byUser() ? 'Bana yakın' : 'Merkeze yakın'}</button></div>`;
+  return `<div class="tools"><button class="tool ${n ? 'on' : ''}" data-act="filters">${ic('filter')}Filtrele${n ? ` (${n})` : ''}</button><button class="tool" data-act="sort">${ic('sort')}${SORTS[S.sort][0]}</button>${QUICK.map(([k, v, t]) => `<button class="tool ${f[k] === v ? 'on' : ''}" data-act="quick" data-k="${k}" data-v="${v}" aria-pressed="${f[k] === v}">${t}</button>`).join('')}<button class="tool ${S.sort === 'near' ? 'on' : ''}" data-act="set-sort" data-id="${S.sort === 'near' ? 'rec' : 'near'}" aria-pressed="${S.sort === 'near'}">${byUser() ? 'Bana yakın' : 'Merkeze yakın'}</button></div>`;
 };
 const WHY = { trust: ['En güvenilir puan', () => 'Yüksek puan ve çok sayıda değerlendirme bir arada.'], near: [() => (byUser() ? 'Sana en yakın' : 'Merkeze en yakın'), (h) => distText(h) ?? ''], count: ['En çok değerlendirilen', (h) => `${C.fmtCount(h.count)} kişi puan vermiş.`] };
 function picksBox(list) {
-  if (S.sort !== 'rec' || list.length < 6 || S.search.loading) return '';
+  if (list.length < 6 || S.search.loading) return '';
   const p = C.picks(list, refPoint()); if (!p.length) return '';
-  return `<section class="picks"><h2>Öne çıkan ${p.length} otel</h2>${p.map(({ why, h }) => `<a href="#/otel/${esc(h.id)}">${tile(h)}<span><small>${why.map((w, i) => { const t = typeof WHY[w][0] === 'function' ? WHY[w][0]() : WHY[w][0]; return i ? `${t[0].toLocaleLowerCase('tr-TR')}${t.slice(1)}` : t; }).join(', ')}</small><b>${esc(h.name)}</b>${esc(why.map((w) => WHY[w][1](h)).filter(Boolean).join(' '))}</span>${ic('right')}</a>`).join('')}</section><h2 class="all">Tüm oteller (${list.length} otel)</h2>`;
+  return `<section class="picks"><h2>Öne çıkan ${p.length} otel</h2>${p.map(({ why, h }) => `<a href="#/otel/${esc(h.id)}">${tile(h)}<span><small>${why.map((w, i) => { const t = typeof WHY[w][0] === 'function' ? WHY[w][0]() : WHY[w][0]; return i ? `${t[0].toLocaleLowerCase('tr-TR')}${t.slice(1)}` : t; }).join(', ')}</small><b>${esc(h.name)}</b>${esc(why.map((w) => WHY[w][1](h)).filter(Boolean).join(' '))}</span>${ic('right')}</a>`).join('')}</section>`;
 }
 function limits(s) {
   if (s.loading) return '';
@@ -356,7 +363,7 @@ function renderList() {
   if (s.error && !s.hotels.length) body = problem(s.error, 'retry');
   else if (!s.hotels.length && s.loading) body = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
   else if (!list.length && !s.loading) body = `<div class="empty-s"><h2>${s.hotels.length ? 'Bu filtrelere uyan otel yok' : s.il && !s.ilce ? 'Bu ilde otel bulunamadı' : 'Bu alanda otel bulunamadı'}</h2><p>${s.hotels.length ? `Bulunan ${s.hotels.length} otelin hiçbiri seçtiğin koşulları karşılamıyor.` : s.il && s.all.length ? `Google yalnızca komşu ${s.ilce ? 'ilçelerden' : 'illerden'} sonuç verdi, onlar gösterilmedi.` : C.activeCount(S.filters) ? 'Daha geniş bir alan seç veya filtreleri gevşet.' : 'Daha geniş bir alan seç.'}</p><button class="btn" data-act="${C.activeCount(S.filters) ? 'reset' : 'search'}">${C.activeCount(S.filters) ? 'Filtreleri temizle' : 'Başka bölge ara'}</button></div>${limits(s)}`;
-  else body = `<div class="src">${LOGO}${S.sort === 'rec' ? '<button class="link" data-act="why">Nasıl sıralanıyor?</button>' : ''}</div>${S.filters.phrase ? `<p class="fine note">"${esc(S.filters.phrase)}" ifadesi Google arama eşleşmesidir. Rezervasyondan önce otelden doğrula.</p>` : ''}${s.saturated.length && !s.loading ? `<div class="hidbar"><p><b>Google ilk ${s.all.length} oteli verdi.</b> Daha fazlası olabilir.</p><button class="link" data-act="deepen">Kalanını getir</button></div>` : ''}${hiddenCount() ? `<div class="hidbar"><p>Seçtiğin filtre: ${esc(filterWords())}. <b>${hiddenCount()} otel gizli.</b></p><button class="link" data-act="reset">Hepsini göster</button></div>` : ''}${picksBox(list)}<div class="cards">${list.map(card).join('')}</div>${s.loading ? '<div class="skel"></div>' : limits(s)}${s.abroad.size && !s.loading ? `<p class="fine">Türkiye dışında kalan ${s.abroad.size} sonuç gösterilmedi.</p>` : ''}`;
+  else body = `<div class="src">${LOGO}${S.sort === 'rec' ? '<button class="link" data-act="why">Nasıl sıralanıyor?</button>' : ''}</div>${S.filters.phrase ? `<p class="fine note">"${esc(S.filters.phrase)}" ifadesi Google arama eşleşmesidir. Rezervasyondan önce otelden doğrula.</p>` : ''}${s.saturated.length && !s.loading ? `<div class="hidbar"><p><b>Google ilk ${s.all.length} oteli verdi.</b> Daha fazlası olabilir.</p><button class="link" data-act="deepen">Kalanını getir</button></div>` : ''}${hiddenCount() ? `<div class="hidbar"><p>Seçtiğin filtre: ${esc(filterWords())}. <b>${hiddenCount()} otel gizli.</b></p><button class="link" data-act="reset">Hepsini göster</button></div>` : ''}${picksBox(list)}<div class="allh"><h2>Tüm oteller (${list.length})</h2><button data-act="sort" aria-label="Sırala: ${SORTS[S.sort][1]}">${SORTS[S.sort][0]}${ic('right')}</button></div><div class="cards">${list.map(card).join('')}</div>${s.loading ? '<div class="skel"></div>' : limits(s)}${s.abroad.size && !s.loading ? `<p class="fine">Türkiye dışında kalan ${s.abroad.size} sonuç gösterilmedi.</p>` : ''}`;
   // Yüklenmiş fotoğraflar yeniden çizimde korunur.
   const kept = new Map($$('.ph[data-state="ok"]', el).map((p) => [p.dataset.photo, p]));
   el.innerHTML = `<div class="page">${head}${body}</div>`;
@@ -715,7 +722,7 @@ function drawFilters() {
   $('#f-min').addEventListener('input', (e) => { F.min = Math.min(5, C.parseNum(e.target.value)); okb(); });
   $('#f-count').addEventListener('input', (e) => { F.count = Math.round(C.parseNum(e.target.value.replace(/[.\s]/g, ''))); okb(); });
 }
-const sortSheet = () => openSheet('Sırala', `<div class="lines">${Object.entries(SORTS).map(([k, t]) => `<button data-act="set-sort" data-id="${k}"><span>${t}${k === 'near' ? `<small>${byUser() ? 'Konumuna göre' : 'Arama merkezine göre'}</small>` : ''}</span><i class="box ${S.sort === k ? 'on' : ''}">${S.sort === k ? ic('check') : ''}</i></button>`).join('')}<button disabled><span>En düşük fiyat, en yüksek fiyat<small>Fiyat kaynağı bağlanınca açılacak</small></span></button></div>`);
+const sortSheet = () => openSheet('Sırala', `<div class="lines">${Object.entries(SORTS).map(([k, [, t, why]]) => `<button data-act="set-sort" data-id="${k}" aria-pressed="${S.sort === k}"><span>${t}<small>${why()}</small></span><i class="box ${S.sort === k ? 'on' : ''}">${S.sort === k ? ic('check') : ''}</i></button>`).join('')}</div>`);
 const whySheet = () => openSheet('Önerilen sıralama', `<p>Az oyla alınan yüksek puan yanıltabilir. Bu yüzden her otele, sıralama sırasında <b>${C.PRIOR_WEIGHT} adet ${C.fmtRating(C.PRIOR_MEAN)}</b> puanlık sanal oy eklenmiş gibi hesap yapılır (Bayes ortalaması).</p><p>Çok değerlendirilen otelde bu ek oyların etkisi kaybolur, az değerlendirilen otel ise ortalamaya yaklaşır. Örneğin 20 değerlendirmeli 4,9'luk bir otel, 10.000 değerlendirmeli 4,8'lik otelin önüne geçemez.</p><p><b>Yorum etiketi</b> otelin kalitesini değil, puanın kaç kişiye dayandığını söyler. 100'den az değerlendirme: Az yorum. 100 ile 999 arası: Yeterli yorum. 1.000 ve üstü: Çok yorum.</p><p>Kartta gördüğün puan her zaman Google'ın kendi puanıdır, değiştirilmez. Bu sıralama OtelRadar'a aittir, Google'ın değerlendirmesi değildir.</p>`, '<button class="btn wide" data-act="close">Anladım</button>');
 const limitSheet = () => openSheet('Sonuç sınırı', limits(S.search));
 function keySheet() {
@@ -806,7 +813,7 @@ const A = {
   'del-ok': () => { S.lists = S.lists.filter((l) => l.id !== S.listId); S.listId = 'all'; saveLists(); closeSheet(); renderFavs(); },
   'cmp-clear': () => { S.compare = []; store.set('compare', []); syncButtons(); }, 'cmp-unk': () => { S.showUnk = !S.showUnk; renderCompare(); },
   weight: (d) => { S.weights[d.id] = ((S.weights[d.id] ?? 0) + 1) % 3; store.set('weights', S.weights); renderCompare(); }, 'cmp-retry': renderCompare,
-  'set-sort': (d) => { S.sort = d.id; closeSheet(); $('#v-list').scrollTop = 0; paint(); },
+  'set-sort': (d) => { S.sort = d.id; closeSheet(); paint(); requestAnimationFrame(() => { const el = $('#v-list'), x = $('.allh', el); if (x) el.scrollTop += x.getBoundingClientRect().top - $('.top', el).getBoundingClientRect().bottom - 6; }); }, // sıralanan listenin başı görünür
   quick: (d) => { const v = d.v === 'true' ? true : +d.v, off = S.filters[d.k] === v; setF({ [d.k]: off ? (v === true ? false : 0) : v }); },
   reset: () => setF(C.emptyFilters()),
   'f-pre': (d) => { const p = C.PRESETS.find((x) => x.id === d.v); F.min = p.min; F.count = p.count; drawFilters(); }, 'f-min': (d) => { F.min = +d.v; drawFilters(); }, 'f-count': (d) => { F.count = +d.v; drawFilters(); },
