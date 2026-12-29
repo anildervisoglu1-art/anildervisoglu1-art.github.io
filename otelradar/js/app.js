@@ -342,7 +342,7 @@ const toolbar = () => {
   const f = S.filters, n = C.activeCount(f), quick = QUICK.map(([k, v, t]) => `<button class="tool ${f[k] === v ? 'on' : ''}" data-act="quick" data-k="${k}" data-v="${v}" aria-pressed="${f[k] === v}">${t}</button>`);
   return `<div class="tools"><button class="tool main" data-act="filters">${ic('filter')}Filtrele${n ? ` (${n})` : ''}</button>${quick.join('')}</div>`;
 };
-const WHY = { trust: 'Puanı en güçlü', near: () => (byUser() ? 'Sana en yakın' : 'Merkeze en yakın'), count: 'En çok değerlendirilen', rating: 'En yüksek puanlı (50+ yorum)' };
+const WHY = { trust: 'Puanı en güçlü', near: () => (byUser() ? 'Sana en yakın' : 'Merkeze en yakın'), count: 'En çok değerlendirilen', rating: 'En yüksek puanlı (50+\u00a0yorum)' };
 const WHY_IC = { trust: 'mark', near: 'pin', count: 'chat', rating: 'trophy' };
 // Yana kayan öne çıkanlar. İlk neden üstte yazar, ötekiler ilgili sayının altında.
 function picksBox(list) {

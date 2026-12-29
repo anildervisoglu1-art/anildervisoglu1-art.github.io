@@ -202,3 +202,7 @@ body[data-view=detail] #toast{bottom:calc(var(--tab) + 88px)}
 /* üstten çekince lacivert başlığın üstünde açık şerit görünmesin */
 @media(max-width:720px){#v-home,#v-list{background:linear-gradient(var(--night) 50%,var(--paper) 50%)}#v-home>.home,#v-list>.page{background:var(--paper);min-height:100%}}
 .neden{align-items:flex-start;line-height:1.25}
+/* dokunma alanı en az 44 px, puan satırı bölünmez */
+.src .link,.s-why .link,.tw thead .link{min-height:44px;min-width:44px;text-align:left}.s-why{margin:2px 0 4px;min-height:44px}
+.big .rl{white-space:nowrap}.big{position:relative}.big:has(.tile) .logo{position:absolute;right:0;bottom:-40px;margin:0}
+.neden+.neden{padding-right:10px}
