@@ -250,3 +250,5 @@ export function parking(options, reviews) {
   if (o.freeParkingLot === false && o.paidParkingLot === false) return g('Otopark yok', 'bad');
   return null;
 }
+// Yalnızca adında açıkça yetişkin oteli yazan oteller. "+16", "Adults Only" gibi.
+export const adultOnly = (name) => /adults? ?(only|friendly|hotel)|only adults|\byetiskin|(^|[\s(-])\+ ?1[2-8]\b|\b1[2-8] ?\+/.test(fold(name));

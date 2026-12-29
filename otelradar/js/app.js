@@ -171,15 +171,22 @@ const tile = (h) => `<div class="tile" role="img" aria-label="${h.rating ? `Goog
 // Otopark işareti: yeşil P sorunsuz, kırmızı P sorunlu. Bilgi yoksa işaret konmaz. Kullanıcının kendi işareti önce gelir.
 const parkOf = (h) => { const m = store.get('park', {})[h.id]; return m ? { state: m, src: 'me' } : S.full.get(h.id)?.park ?? h.park ?? null; };
 const pMark = (st) => `<span class="pk ${st ?? 'un'}" role="img" aria-label="${{ good: 'Otopark: olumlu', bad: 'Otopark: sorunlu' }[st] ?? 'Otopark bilgisi yok'}">P</span>`;
-// Bebek işareti, Google'da "çocuklara uygun" olarak işaretli otele konur. Google'da ayrı bir bebek bilgisi yoktur.
-const baby = `<span class="pk kid" role="img" aria-label="Çocuklara uygun">${ic('baby')}</span>`, isKid = (h) => (S.full.get(h.id)?.child ?? h.child) === true;
-const parkTag = (h) => { const p = parkOf(h); return `${p ? pMark(p.state) : ''}${isKid(h) ? baby : ''}`; };
+// Google'ın "çocuklara uygun" alanı neredeyse her otelde işaretlidir ve bebek kabulünü göstermez: ondan işaret üretilmez.
+// Bebek işareti yalnızca kullanıcı otelden öğrenip işaretlerse veya otelin adında yetişkin oteli olduğu yazıyorsa çıkar.
+const kidOf = (h) => { const m = store.get('kid', {})[h.id]; return m ? { state: m, src: 'me' } : C.adultOnly(h.name) ? { state: 'bad', src: 'name' } : null; };
+const kMark = (st) => `<span class="pk kid ${st ?? 'un'}" role="img" aria-label="${{ good: 'Bebek kabul ediyor', bad: 'Bebek kabul etmiyor' }[st] ?? 'Bebek kabulü bilinmiyor'}">${ic('baby')}</span>`;
+const parkTag = (h) => { const p = parkOf(h), k = kidOf(h); return `${p ? pMark(p.state) : ''}${k ? kMark(k.state) : ''}`; };
+const markBtns = (h, k, x, mark, items) => `<div class="pkc">${items.map(([v, t]) => { const on = x?.src === 'me' && x.state === v; return `<button class="chip ${on ? 'on' : ''}" data-act="mark" data-k="${k}" data-id="${esc(h.id)}" data-v="${v}" aria-pressed="${on}">${mark(v)}${t}</button>`; }).join('')}</div>`;
+function kidBox(h) {
+  const k = kidOf(h), t = k?.src === 'name' ? 'Yetişkin oteli olabilir' : { good: 'Bebek kabul ediyor', bad: 'Bebek kabul etmiyor' }[k?.state] ?? 'Bebek kabulü bilinmiyor';
+  const note = k?.src === 'me' ? 'Senin işaretin.' : k ? 'Otelin adında öyle yazıyor. Otele sorup kesinleştir.' : 'Google bu bilgiyi vermiyor. Rezervasyondan önce otele sor.';
+  return `<div class="pkh kidr">${kMark(k?.state)}<div><b>${t}</b><p>${note}</p></div></div><p class="pkq">Otelden öğrendiysen işaretle:</p>${markBtns(h, 'kid', k, kMark, [['good', 'Kabul ediyor'], ['bad', 'Etmiyor']])}`;
+}
 function parkBox(h) {
   const p = parkOf(h), t = !p ? 'Otopark bilgisi yok' : p.src === 'google' ? p.text : p.state === 'good' ? 'Park etmek sorun değil' : 'Otoparkta sorun var';
   const from = !p ? '' : p.src === 'me' ? 'Senin işaretin.' : p.src === 'google' ? "Google'daki otel bilgisinden." : `"${esc(p.text)}" <span class="by2">${esc(p.by)}, Google yorumu.</span>`;
   const note = p?.src === 'review' ? "Google'ın verdiği en fazla 5 yoruma bakıldı." : p?.src === 'me' ? '' : S.cfg?.demo ? 'Ücretsiz anahtar yorumları vermiyor, yorumlara bakılamadı.' : 'Gelen yorumlarda otoparktan söz edilmiyor.';
-  const b = (v, x) => { const on = p?.src === 'me' && p.state === v; return `<button class="chip ${on ? 'on' : ''}" data-act="park" data-id="${esc(h.id)}" data-v="${v}" aria-pressed="${on}">${pMark(v)}${x}</button>`; };
-  return `<section class="pkb"><div class="pkh">${pMark(p?.state)}<div><b>${t}</b>${from || note ? `<p>${from}${from && note ? ' ' : ''}${note}</p>` : ''}</div></div><p class="pkq">Yorumları okuduysan kendin işaretle:</p><div class="pkc">${b('good', 'Park kolay')}${b('bad', 'Sorunlu')}</div>${isKid(h) ? `<div class="pkh kidr">${baby}<div><b>Çocuklara uygun</b><p>Google'daki otel bilgisinden. Bebek yatağı, mama sandalyesi gibi ayrıntıları otele sor.</p></div></div>` : ''}</section>`;
+  return `<section class="pkb"><div class="pkh">${pMark(p?.state)}<div><b>${t}</b>${from || note ? `<p>${from}${from && note ? ' ' : ''}${note}</p>` : ''}</div></div><p class="pkq">Yorumları okuduysan kendin işaretle:</p>${markBtns(h, 'park', p, pMark, [['good', 'Park kolay'], ['bad', 'Sorunlu']])}${kidBox(h)}</section>`;
 }
 const cntRow = (h) => `<div class="cr">${h.photos?.length || !h.rating ? rate(h) : `<p class="rate"><span class="n">${C.fmtCount(h.count)} değerlendirme</span></p>`}${parkTag(h)}</div>`;
 const lead = (h) => (h.photos?.length ? photo(h) : tile(h));
@@ -521,7 +528,7 @@ function paintDetail(h, partial) {
   const maps = web(h.mapsUri) ?? `https://www.google.com/maps/search/?api=1&query=${q}&query_place_id=${pid}`;
   const revs = revUrl(h);
   const n = Math.min(h.photos.length, 10);
-  const facts = [['Tür', h.kind ?? 'Bilinmiyor'], ['Resmî yıldız sınıfı', 'Bilinmiyor'], ['Otel konsepti', 'Bilinmiyor'], ['Çocuklara uygun', yes(h.child)], ['Evcil hayvan', yes(h.dogs)], ['Ücretsiz otopark', yes(h.freeParking)], ['Kahvaltı servisi', yes(h.breakfast)], ['Tekerlekli sandalye girişi', yes(h.wheelchair)], ['Fiyat', 'Fiyat kaynağı bağlı değil']];
+  const facts = [['Tür', h.kind ?? 'Bilinmiyor'], ['Resmî yıldız sınıfı', 'Bilinmiyor'], ['Otel konsepti', 'Bilinmiyor'], ['Google: çocuklara uygun', yes(h.child)], ['Evcil hayvan', yes(h.dogs)], ['Ücretsiz otopark', yes(h.freeParking)], ['Kahvaltı servisi', yes(h.breakfast)], ['Tekerlekli sandalye girişi', yes(h.wheelchair)], ['Fiyat', 'Fiyat kaynağı bağlı değil']];
   const keep = new Map($$('.ph[data-state="ok"]', el).map((p) => [p.dataset.photo, p]));
   el.innerHTML = `<div class="page det"><a class="round float" href="#/" data-act="back" aria-label="Geri">${ic('back')}</a><div class="float-r"><button class="round" data-act="share" aria-label="Paylaş">${ic('share')}</button></div>
     <div class="gal ${n ? '' : 'none'}" tabindex="0" aria-label="Fotoğraf galerisi">${n ? Array.from({ length: n }, (_, i) => photo(h, i, true)).join('') : ''}</div>${n > 1 ? `<div class="gal-n"><span id="gn">1</span> / ${n}</div>` : ''}
@@ -738,7 +745,7 @@ function drawFilters() {
     <h3>Hazır seçim</h3><div class="grid3">${C.PRESETS.map((p) => ch(F.min === p.min && F.count === p.count, 'f-pre', p.id, `<b>${p.label}</b><span>${C.fmtRating(p.min)}+ / ${C.fmtCount(p.count)}+</span>`)).join('')}</div>
     <h3>Google puanı</h3><div class="grid5">${ch(!F.min, 'f-min', 0, 'Hepsi')}${MINS.map((m) => ch(F.min === m, 'f-min', m, `${C.fmtRating(m)}+`)).join('')}</div>
     <h3>En az değerlendirme</h3><div class="grid5">${ch(!F.count, 'f-count', 0, 'Hepsi')}${COUNTS.map((m) => ch(F.count === m, 'f-count', m, `${C.fmtCount(m)}+`)).join('')}</div>
-    <h3>Aile</h3><div class="wrap">${ch(F.child, 'f-bool', 'child', 'Çocuklara uygun')}</div><p class="fine">Yalnızca Google'da "evet" olarak işaretli oteller kalır.</p>
+    <h3>Aile</h3><div class="wrap">${ch(F.child, 'f-bool', 'child', 'Çocuklara uygun')}</div><p class="fine">Google'daki işarete bakar. Bebek kabul edildiğini göstermez, otele sor.</p>
     <details id="f-more" ${moreOpen || more ? 'open' : ''}><summary>Daha fazla filtre${more ? ` (${more})` : ''}</summary>
     <h3>Kendi sınırın</h3><div class="ownr"><label>Puan<input id="f-min" inputmode="decimal" placeholder="4,3" value="${F.min ? String(F.min).replace('.', ',') : ''}"></label><label>Değerlendirme<input id="f-count" inputmode="numeric" placeholder="750" value="${F.count || ''}"></label></div>
     <h3>Otel türü</h3><p class="sub">Google'ın yer türüne veya otelin adına bakılır.</p><div class="wrap">${C.KINDS.map((k) => ch(F.kinds.includes(k.id), 'f-kind', k.id, k.label)).join('')}</div>
@@ -843,7 +850,7 @@ const A = {
   weight: (d) => { S.weights[d.id] = ((S.weights[d.id] ?? 0) + 1) % 3; store.set('weights', S.weights); renderCompare(); }, 'cmp-retry': renderCompare,
   'set-sort': (d) => { S.sort = d.id; closeSheet(); paint(); requestAnimationFrame(() => { const el = $('#v-list'), x = $('.allh', el); if (x) el.scrollTop += x.getBoundingClientRect().top - $('.top', el).getBoundingClientRect().bottom - 6; }); }, // sıralanan listenin başı görünür
   sort: sortSheet,
-  park: (d) => { const m = store.get('park', {}); if (m[d.id] === d.v) delete m[d.id]; else m[d.id] = d.v; store.set('park', m); const el = $('#v-detail'), y = el.scrollTop, h = S.full.get(d.id); if (h) { paintDetail(h, false); el.scrollTop = y; } paint(); },
+  mark: (d) => { const k = d.k === 'kid' ? 'kid' : 'park', m = store.get(k, {}); if (m[d.id] === d.v) delete m[d.id]; else m[d.id] = d.v; store.set(k, m); const el = $('#v-detail'), y = el.scrollTop, h = S.full.get(d.id); if (h) { paintDetail(h, false); el.scrollTop = y; } paint(); },
   reset: () => setF(C.emptyFilters()),
   'f-pre': (d) => { const p = C.PRESETS.find((x) => x.id === d.v); F.min = p.min; F.count = p.count; drawFilters(); }, 'f-min': (d) => { F.min = +d.v; drawFilters(); }, 'f-count': (d) => { F.count = +d.v; drawFilters(); },
   'f-kind': (d) => { F.kinds = F.kinds.includes(d.v) ? F.kinds.filter((x) => x !== d.v) : [...F.kinds, d.v]; drawFilters(); }, 'f-bool': (d) => { F[d.v] = !F[d.v]; drawFilters(); }, 'f-phrase': (d) => { F.phrase = F.phrase === d.v ? '' : d.v; drawFilters(); },
