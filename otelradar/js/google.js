@@ -1,4 +1,5 @@
 // Google Places erişimi. Hem sunucu hem de sunucusuz (anahtar cihazda) sürüm aynı kodu kullanır.
+import { parking } from './core.js';
 // Ücretler: 1.000 istek başına ABD doları (ilk kademe) ve aylık ücretsiz kota.
 export const SKUS = {
   search: { label: 'Otel araması', free: 1000, usd: 35, env: 'CAP_SEARCH' },
@@ -64,6 +65,7 @@ export function toCard(p) {
     attributions: (p.attributions ?? []).map((a) => ({ name: a.provider, uri: a.providerUri })),
     child: bool(p.goodForChildren),
     dogs: bool(p.allowsDogs),
+    park: parking(p.parkingOptions, p.reviews),
     freeParking: bool(p.parkingOptions?.freeParkingLot || p.parkingOptions?.freeGarageParking || (p.parkingOptions?.freeParkingLot ?? p.parkingOptions?.freeGarageParking)),
   };
 }
@@ -96,7 +98,7 @@ export function validRect(r) {
 }
 
 export function createApi({ getKey, isDemo, take, usage, config, fetchImpl = (...a) => fetch(...a), base = 'https://places.googleapis.com' }) {
-  const inflight = new Map(); let noLinks = false;
+  const inflight = new Map(); let noLinks = false, noPlus = false;
   // Google'ın kartsız deneme anahtarı fotoğraf ve yorum vermez, bu alanlar hiç istenmez.
   const fields = (list) => list.filter((f) => !(isDemo() && (f === 'photos' || f === 'reviews')) && !(noLinks && f === 'googleMapsLinks'));
   // Anahtar yorum bağlantısı alanını desteklemezse istek o alan olmadan bir kez yinelenir.
@@ -146,20 +148,21 @@ export function createApi({ getKey, isDemo, take, usage, config, fetchImpl = (..
       if (!validRect(b.rect)) throw new ApiError(400, 'AREA', 'Arama alanı çok geniş. Haritayı biraz yakınlaştır.');
       const q = String(b.q || 'otel').slice(0, 120);
       const { south, west, north, east } = b.rect;
-      const plus = !!b.plus;
-      const ask = () => google(plus ? 'searchPlus' : 'search', '/v1/places:searchText', {
+      // Otopark ve aile bilgisi her aramada istenir. Anahtar bunları desteklemezse arama onlarsız yinelenir.
+      const has = () => !!b.plus || !noPlus;
+      const ask = () => { const plus = has(); return google(plus ? 'searchPlus' : 'search', '/v1/places:searchText', {
         method: 'POST',
-        mask: fields([...CARD, ...(plus ? PLUS : [])]).map((f) => `places.${f}`).join(',') + ',nextPageToken',
+        mask: fields([...CARD, ...(plus ? [...PLUS, 'reviews'] : [])]).map((f) => `places.${f}`).join(',') + ',nextPageToken',
         body: {
           // minRating ve strictTypeFiltering otel sorgularında Google tarafından uygulanmaz: puan uygulamada süzülür.
           textQuery: q, includedType: 'lodging', languageCode: 'tr', regionCode: 'TR', pageSize: 20,
           locationRestriction: { rectangle: { low: { latitude: south, longitude: west }, high: { latitude: north, longitude: east } } },
           ...(b.pageToken && { pageToken: String(b.pageToken) }),
         },
-      });
-      const data = await (b.pageToken ? ask() : withLinks(ask));
+      }); };
+      const data = await (b.pageToken ? ask() : withLinks(ask).catch((e) => { if (b.plus || noPlus || e.code !== 'BAD') throw e; noPlus = true; return ask(); }));
       const all = data.places ?? [];
-      return { raw: all.length, places: all.filter((p) => p.types?.includes('lodging')).map(toCard), next: data.nextPageToken ?? null };
+      return { raw: all.length, places: all.filter((p) => p.types?.includes('lodging')).map(toCard), next: data.nextPageToken ?? null, plus: has() };
     },
 
     'POST /api/suggest': async (_u, b) => {
@@ -193,7 +196,7 @@ export function createApi({ getKey, isDemo, take, usage, config, fetchImpl = (..
       const id = u.searchParams.get('id') ?? '';
       if (!ID.test(id)) throw new ApiError(400, 'BAD', 'Geçersiz yer kimliği.');
       const full = u.searchParams.get('full') === '1';
-      const ask = () => google(full ? 'detailPlus' : 'detail', `/v1/places/${id}?languageCode=tr&regionCode=TR`, { mask: fields(full ? DETAIL : CARD).join(',') });
+      const ask = () => google(full ? 'detailPlus' : 'detail', `/v1/places/${id}?languageCode=tr&regionCode=TR`, { mask: fields(full ? DETAIL : isDemo() ? [...CARD, 'parkingOptions'] : CARD).join(',') });
       const d = await withLinks(ask);
       return full ? toDetail(d) : toCard(d);
     },

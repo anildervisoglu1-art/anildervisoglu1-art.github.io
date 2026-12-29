@@ -167,7 +167,18 @@ const distRow = (h) => { const d = distText(h); return d ? `<p class="where">${i
 // Kutunun altın kenarı 5 üzerinden puan kadar dolar.
 const RING = 'M36 3.5H49A19.5 19.5 0 0 1 68.5 23V49A19.5 19.5 0 0 1 49 68.5H23A19.5 19.5 0 0 1 3.5 49V23A19.5 19.5 0 0 1 23 3.5Z';
 const tile = (h) => `<div class="tile" role="img" aria-label="${h.rating ? `Google puanı 5 üzerinden ${C.fmtRating(h.rating)}` : 'Google puanı yok'}"><svg class="ring" viewBox="0 0 72 72" aria-hidden="true"><path d="${RING}"/>${h.rating ? `<path class="fill" pathLength="100" stroke-dasharray="${(h.rating * 20).toFixed(1)} 100" d="${RING}"/>` : ''}</svg><b>${C.fmtRating(h.rating)}</b>${h.rating ? star : ''}</div>`;
-const cntRow = (h) => (h.photos?.length || !h.rating ? rate(h) : `<p class="rate"><span class="n">${C.fmtCount(h.count)} değerlendirme</span></p>`);
+// Otopark işareti: yeşil P sorunsuz, kırmızı P sorunlu. Bilgi yoksa işaret konmaz. Kullanıcının kendi işareti önce gelir.
+const parkOf = (h) => { const m = store.get('park', {})[h.id]; return m ? { state: m, src: 'me' } : S.full.get(h.id)?.park ?? h.park ?? null; };
+const pMark = (st) => `<span class="pk ${st ?? 'un'}" role="img" aria-label="${{ good: 'Otopark: olumlu', bad: 'Otopark: sorunlu' }[st] ?? 'Otopark bilgisi yok'}">P</span>`;
+const parkTag = (h) => { const p = parkOf(h); return p ? pMark(p.state) : ''; };
+function parkBox(h) {
+  const p = parkOf(h), t = !p ? 'Otopark bilgisi yok' : p.src === 'google' ? p.text : p.state === 'good' ? 'Park etmek sorun değil' : 'Otoparkta sorun var';
+  const from = !p ? '' : p.src === 'me' ? 'Senin işaretin.' : p.src === 'google' ? "Google'daki otel bilgisinden." : `"${esc(p.text)}" <span class="by2">${esc(p.by)}, Google yorumu.</span>`;
+  const note = p?.src === 'review' ? "Google'ın verdiği en fazla 5 yoruma bakıldı." : p?.src === 'me' ? '' : S.cfg?.demo ? 'Ücretsiz anahtar yorumları vermiyor, yorumlara bakılamadı.' : 'Gelen yorumlarda otoparktan söz edilmiyor.';
+  const b = (v, x) => { const on = p?.src === 'me' && p.state === v; return `<button class="chip ${on ? 'on' : ''}" data-act="park" data-id="${esc(h.id)}" data-v="${v}" aria-pressed="${on}">${pMark(v)}${x}</button>`; };
+  return `<section class="pkb"><div class="pkh">${pMark(p?.state)}<div><b>${t}</b>${from || note ? `<p>${from}${from && note ? ' ' : ''}${note}</p>` : ''}</div></div><p class="pkq">Yorumları okuduysan kendin işaretle:</p><div class="pkc">${b('good', 'Park kolay')}${b('bad', 'Sorunlu')}</div></section>`;
+}
+const cntRow = (h) => `<div class="cr">${h.photos?.length || !h.rating ? rate(h) : `<p class="rate"><span class="n">${C.fmtCount(h.count)} değerlendirme</span></p>`}${parkTag(h)}</div>`;
 const lead = (h) => (h.photos?.length ? photo(h) : tile(h));
 const rateRow = (h) => `<div class="r1">${h.photos?.length || !h.rating ? rate(h) : `<span class="rate"><span class="n">${C.fmtCount(h.count)} değerlendirme</span></span>`}${trustTag(h)}</div>`;
 // Listenin çoğunda aynı olan yer adı kartlarda yinelenmez, farklı olan yazılır.
@@ -199,7 +210,7 @@ async function scan(s, rect, no, from = { token: null, page: 0, raw: 0 }) {
     s.resume = { rect, token, page, raw }; // yarıda kalırsa yalnızca kalan sayfa istenir
     const d = await api('search', { q: s.q, rect, plus: s.plus, pageToken: token });
     if (no !== runNo) return false;
-    s.requests++; raw += d.raw;
+    s.requests++; raw += d.raw; s.plus ||= !!d.plus;
     const ok = d.places.filter((h) => (!h.country || h.country === 'TR') && h.status !== 'CLOSED_PERMANENTLY');
     d.places.forEach((h) => { if (h.country && h.country !== 'TR') s.abroad.add(h.id); });
     ok.forEach(remember); s.all = C.mergeById(s.all, ok);
@@ -356,7 +367,7 @@ function picksBox(list) {
   if (!p.length) return '<div class="one none"></div>';
   const why1 = (w) => `<p class="neden">${ic(WHY_IC[w])}${typeof WHY[w] === 'function' ? WHY[w]() : WHY[w]}</p>`, has = (why, w) => why[0] !== w && why.includes(w);
   return `<section class="one picks"><svg class="rings" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="60"/><circle cx="200" cy="200" r="110"/><circle cx="200" cy="200" r="160"/><circle cx="200" cy="200" r="199"/></svg><div class="one-h"><h2>Öne çıkan oteller</h2><span class="lg">${LOGO}</span></div><div class="vit">${p.map(({ why, h }) => { const d = C.fmtKm(distKm(h)), c = has(why, 'count'), n = has(why, 'near'); return `<article class="pick ${h.photos?.length ? 'pic' : ''}" data-hotel="${esc(h.id)}"><div class="bas">${lead(h)}<div class="card-b">${why1(why[0])}${has(why, 'rating') ? why1('rating') : ''}<h3><a href="#/otel/${esc(h.id)}">${esc(h.name)}</a></h3>
-    ${h.photos?.length ? rate(h) : ''}${trustTag(h)}</div></div><div class="olcu">${h.count ? `<div class="${c ? 'vur' : ''}"><b>${C.fmtCount(h.count)} <i>değerlendirme</i></b><span>${c ? WHY.count : "Google'da"}</span></div>` : ''}${d ? `<div class="km ${n ? 'vur' : ''}"><b>${d}</b><span>${n ? 'En yakın' : byUser() ? 'Sana' : 'Merkeze'}</span></div>` : ''}</div>${heartBtn(h)}</article>`; }).join('')}</div></section>`;
+    ${h.photos?.length ? rate(h) : ''}<div class="r1">${trustTag(h)}${parkTag(h)}</div></div></div><div class="olcu">${h.count ? `<div class="${c ? 'vur' : ''}"><b>${C.fmtCount(h.count)} <i>değerlendirme</i></b><span>${c ? WHY.count : "Google'da"}</span></div>` : ''}${d ? `<div class="km ${n ? 'vur' : ''}"><b>${d}</b><span>${n ? 'En yakın' : byUser() ? 'Sana' : 'Merkeze'}</span></div>` : ''}</div>${heartBtn(h)}</article>`; }).join('')}</div></section>`;
 }
 const sortRow = () => `<p class="s-why"><span><b>${SORTS[S.sort][0]()}.</b>${S.sort === 'rec' ? '' : ` ${SORTS[S.sort][1]()}`}</span>${S.sort === 'rec' ? ' <button class="link" data-act="why">Nasıl sıralanıyor?</button>' : ''}</p>`;
 function limits(s) {
@@ -440,7 +451,7 @@ function renderMap() {
   const list = visible(); M?.setHotels(list);
   renderMapCards();
 }
-function mini(h) { return `<article class="mini ${h.photos?.length ? 'pic' : ''}" data-hotel="${esc(h.id)}">${lead(h)}<div class="mini-b"><h3><a href="#/otel/${esc(h.id)}">${esc(h.name)}</a></h3><p class="where">${esc([place(h), distText(h)].filter(Boolean).join(' · '))}</p>${rateRow(h)}<div class="mini-f">${cmpBtn(h)}${heartBtn(h)}</div></div></article>`; }
+function mini(h) { return `<article class="mini ${h.photos?.length ? 'pic' : ''}" data-hotel="${esc(h.id)}">${lead(h)}<div class="mini-b"><h3><a href="#/otel/${esc(h.id)}">${esc(h.name)}</a></h3><p class="where">${esc([place(h), distText(h)].filter(Boolean).join(' · '))}</p>${rateRow(h)}<div class="mini-f">${cmpBtn(h)}${parkTag(h)}${heartBtn(h)}</div></div></article>`; }
 let cardsOff = false, group = null;
 function renderMapCards() {
   const box = $('#map-cards'), all = visible();
@@ -512,14 +523,14 @@ function paintDetail(h, partial) {
   el.innerHTML = `<div class="page det"><a class="round float" href="#/" data-act="back" aria-label="Geri">${ic('back')}</a><div class="float-r"><button class="round" data-act="share" aria-label="Paylaş">${ic('share')}</button></div>
     <div class="gal ${n ? '' : 'none'}" tabindex="0" aria-label="Fotoğraf galerisi">${n ? Array.from({ length: n }, (_, i) => photo(h, i, true)).join('') : ''}</div>${n > 1 ? `<div class="gal-n"><span id="gn">1</span> / ${n}</div>` : ''}
     <div class="det-b"><h1>${esc(h.name)}</h1><p class="where">${esc(h.address ?? place(h))}</p>
-    <div class="big">${h.rating ? `<a href="${esc(revs)}" target="_blank" rel="noopener">${tile(h)}<div>Google puanı<br><span class="rl">${C.fmtCount(h.count)} değerlendirme</span></div></a>` : '<span>Henüz Google puanı yok</span>'}${LOGO}</div>${trustTag(h)}${hotelActs(h)}
+    <div class="big">${h.rating ? `<a href="${esc(revs)}" target="_blank" rel="noopener">${tile(h)}<div>Google puanı<br><span class="rl">${C.fmtCount(h.count)} değerlendirme</span></div></a>` : '<span>Henüz Google puanı yok</span>'}${LOGO}</div>${trustTag(h)}${hotelActs(h)}${partial ? '' : parkBox(h)}
     ${h.status === 'CLOSED_TEMPORARILY' ? '<p class="warn">Google\'da geçici olarak kapalı görünüyor.</p>' : ''}
     <div class="acts">${web(h.website) ? `<a href="${esc(h.website)}" target="_blank" rel="noopener">${ic('globe')}Resmî site</a>` : ''}<a href="https://www.google.com/maps/dir/?api=1&destination=${q}&destination_place_id=${pid}" target="_blank" rel="noopener">${ic('route')}Yol tarifi</a><a href="${esc(maps)}" target="_blank" rel="noopener">${ic('pin')}Google Maps</a></div>
     <a class="btn ghost wide price2" href="${esc(maps)}" target="_blank" rel="noopener">Google Maps'te fiyata bak</a><p class="fine">Fotoğraflar, yorumlar ve fiyatlar Google'da açılır.</p>
     <div class="two"><button class="btn ghost" data-act="on-map" data-id="${esc(h.id)}">${ic('map')}Haritada göster</button></div>
     ${partial ? '<div class="more"><div class="skel"></div></div>' : `<section><h2>Özellikler</h2><dl class="facts">${facts.map(([a, b]) => `<div><dt>${a}</dt><dd class="${b === 'Bilinmiyor' ? 'un' : ''}">${esc(b)}</dd></div>`).join('')}</dl><p class="fine">Google, otelin resmî yıldızını ve pansiyon tipini (ör. her şey dahil) API ile vermez. Bu yüzden tahmin edilmez.</p></section>
     <section id="ask"></section>
-    <section><h2>Google yorumları</h2>${h.reviews.length ? `<p class="sub">Google'ın alaka düzeyine göre sıraladığı ${h.reviews.length} yorum, özgün dilinde. Google yorumları doğrulamaz, belirlediği sahte içeriği kaldırır. ${C.fmtCount(h.count)} değerlendirmenin tamamını temsil etmez, bu yüzden konu analizi üretilmez.</p>${h.reviews.map((r) => `<article class="rev"><header>${web(r.photo) ? `<img src="${esc(r.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<div><b>${web(r.authorUri) ? `<a href="${esc(r.authorUri)}" target="_blank" rel="noopener">${esc(r.author)}</a>` : esc(r.author)}</b><span>${r.rating ? `${r.rating}/5 · ` : ''}${esc(r.when)}</span></div></header><p>${esc(r.text)}</p>${web(r.uri) ? `<a class="link" href="${esc(r.uri)}" target="_blank" rel="noopener">Google'da oku</a>` : ''}</article>`).join('')}<a class="btn ghost wide" href="${esc(maps)}" target="_blank" rel="noopener">Tüm yorumlar Google Maps'te</a>` : `<p class="sub">${S.cfg?.demo ? 'Deneme anahtarı yorum ve fotoğraf vermez.' : 'Google bu otel için yorum metni döndürmedi.'}</p>`}</section>`}${attr(h)}</div>${detBar(h, partial)}</div>`;
+    <section><h2>Google yorumları</h2>${h.reviews.length ? `<p class="sub">Google'ın alaka düzeyine göre sıraladığı ${h.reviews.length} yorum, özgün dilinde. Google yorumları doğrulamaz, belirlediği sahte içeriği kaldırır. ${C.fmtCount(h.count)} değerlendirmenin tamamını temsil etmez, bu yüzden otopark dışında konu analizi üretilmez.</p>${h.reviews.map((r) => `<article class="rev"><header>${web(r.photo) ? `<img src="${esc(r.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<div><b>${web(r.authorUri) ? `<a href="${esc(r.authorUri)}" target="_blank" rel="noopener">${esc(r.author)}</a>` : esc(r.author)}</b><span>${r.rating ? `${r.rating}/5 · ` : ''}${esc(r.when)}</span></div></header><p>${esc(r.text)}</p>${web(r.uri) ? `<a class="link" href="${esc(r.uri)}" target="_blank" rel="noopener">Google'da oku</a>` : ''}</article>`).join('')}<a class="btn ghost wide" href="${esc(maps)}" target="_blank" rel="noopener">Tüm yorumlar Google Maps'te</a>` : `<p class="sub">${S.cfg?.demo ? 'Deneme anahtarı yorum ve fotoğraf vermez.' : 'Google bu otel için yorum metni döndürmedi.'}</p>`}</section>`}${attr(h)}</div>${detBar(h, partial)}</div>`;
   $$('.ph[data-photo]', el).forEach((p) => { const k = keep.get(p.dataset.photo); if (k) p.replaceWith(k); });
   if (!partial) { drawAsk(h.id); }
   const g = $('.gal', el); g.addEventListener('scroll', () => { const x = $('#gn'); if (x) x.textContent = Math.round(g.scrollLeft / g.clientWidth) + 1; }, { passive: true });
@@ -829,6 +840,7 @@ const A = {
   weight: (d) => { S.weights[d.id] = ((S.weights[d.id] ?? 0) + 1) % 3; store.set('weights', S.weights); renderCompare(); }, 'cmp-retry': renderCompare,
   'set-sort': (d) => { S.sort = d.id; closeSheet(); paint(); requestAnimationFrame(() => { const el = $('#v-list'), x = $('.allh', el); if (x) el.scrollTop += x.getBoundingClientRect().top - $('.top', el).getBoundingClientRect().bottom - 6; }); }, // sıralanan listenin başı görünür
   sort: sortSheet,
+  park: (d) => { const m = store.get('park', {}); if (m[d.id] === d.v) delete m[d.id]; else m[d.id] = d.v; store.set('park', m); const el = $('#v-detail'), y = el.scrollTop, h = S.full.get(d.id); if (h) { paintDetail(h, false); el.scrollTop = y; } paint(); },
   reset: () => setF(C.emptyFilters()),
   'f-pre': (d) => { const p = C.PRESETS.find((x) => x.id === d.v); F.min = p.min; F.count = p.count; drawFilters(); }, 'f-min': (d) => { F.min = +d.v; drawFilters(); }, 'f-count': (d) => { F.count = +d.v; drawFilters(); },
   'f-kind': (d) => { F.kinds = F.kinds.includes(d.v) ? F.kinds.filter((x) => x !== d.v) : [...F.kinds, d.v]; drawFilters(); }, 'f-bool': (d) => { F[d.v] = !F[d.v]; drawFilters(); }, 'f-phrase': (d) => { F.phrase = F.phrase === d.v ? '' : d.v; drawFilters(); },

@@ -206,3 +206,47 @@ export const fmtRating = (r) => (r == null ? '–' : r.toLocaleString('tr-TR', {
 export const fmtCount = (n) => (n == null ? '–' : n.toLocaleString('tr-TR'));
 export const fmtKm = (d) => (d == null ? null : d < 1 ? `${Math.max(10, Math.round(d * 100) * 10)} m` : `${d.toLocaleString('tr-TR', { maximumFractionDigits: d < 10 ? 1 : 0 })} km`);
 export const parseNum = (s) => { const n = Number(String(s).trim().replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : 0; };
+
+/* ---------- otopark ---------- */
+const fold = (t) => String(t ?? '').toLocaleLowerCase('tr').replace(/[çğıöşüâîû]/g, (c) => 'cgiosuaiu'['çğıöşüâîû'.indexOf(c)]).replace(/[’`´]/g, "'").replace(/\s+/g, ' ');
+const NOT_CAR = /(aqua ?|aqa ?|aqva ?|su |luna ?|milli |cocuk |oyun |tema |hayvan |kent |sehir )park\w*/g;
+const CAR = /oto ?park|car ?park|parking|to park|park (yer|alan|et|ed|yap|sorun|problem|sikinti|imkan|konusu|icin)|parki? (yok|var)|\bvale\b|\bvalet\b|(arac|araba|oto)\w*( \w+){0,3} park/;
+// "sorun yok", "zor değil", "zorlanmadık": olumsuz kelime geçse de olumlu anlamdadır.
+const FINE = /(sorun|problem|sikinti|dert|zorluk)\w*( \w+){0,2} (yok\w*|yasama(d|z)\w*|cekme(d|z)\w*|olma(d|z)\w*|degil\w*|cikma(d|z)\w*)|(sorun|problem|sikinti)s[iu]z\w*|zorlanma(d|z)\w*|(zor|uzak|dar|kucuk|pahali|kotu) degil\w*|(no|any|without) (problem|issue|trouble|difficult)\w*|(not|never) (a |an )?(problem|issue|hard|difficult)\w*/g;
+const BAD = /\byok(tu|tur|mus|)\b|bulama|bulunm(uyor|az|adi|amakta)|bulmak (cok )?(zor|imkansiz)|degil|sorun|problem|sikinti|\bdert|\bzor|yetersiz|\bdar(\b|di|acik)|kucuk|\baz(\b|di)|\bkotu|pahali|\bdolu|\buzak|\bceza|cizil|carp|kalma(d|m|z)|imkansiz|rezalet|eksik|berbat|maalesef|ne yazik|\bno\b|\bnot\b|n't|difficult|\bhard\b|limited|expensive|\bsmall\b|\btight|impossible|\bfull\b|nightmare|lack|terrible|\bbad\b/;
+const GOOD = /rahat|kolay|genis|\bvar(\b|di|dir)|mevcut|ucretsiz|guvenli|yeterli|\bbol\b|buyuk|bulunmakta|bulunuyor|sahip|ed(il)?eb[iı]l|yapab[iı]l|onunde|\biyi|guzel|harika|super|\bfree\b|easy|easily|available|ample|plenty|spacious|secure|private|\bgood|great|\bhas\b|\bhave\b/;
+const say = (t) => { const ok = (t.match(FINE) ?? []).length > 0, rest = t.replace(FINE, ' '); return BAD.test(rest) ? 'bad' : ok || GOOD.test(rest) ? 'good' : null; };
+// Bir yorumun otoparktan söz eden cümlesini bulur. Aynı cümledeki başka konular (kahvaltı, oda) sayılmaz.
+export function parkTalk(text) {
+  let good = null;
+  for (const raw of String(text ?? '').split(/(?<=[.!?…])\s+|\n+/)) {
+    const parts = fold(raw).split(/([,;:]|\b(?:ama|fakat|ancak|lakin|yalniz|but|however)\b)/);
+    for (let i = 0; i < parts.length; i += 2) {
+      const at = parts[i].replace(NOT_CAR, ' '); if (!CAR.test(at)) continue;
+      const next = (parts[i + 2] ?? '').replace(NOT_CAR, ' '), turn = /[a-z]/.test(parts[i + 1] ?? '');
+      let r = say(at);
+      if (r === null && next) r = say(next);
+      else if (r === 'good' && turn && /\byer|\bbul|arac|araba|park|\bdar\b|uzak|dolu|ucret|space|spot/.test(next) && say(next) === 'bad') r = 'bad';
+      if (r === 'bad') return { state: 'bad', text: raw.trim() };
+      if (r === 'good') good ??= { state: 'good', text: raw.trim() };
+    }
+  }
+  return good;
+}
+// Yorumlarda tek olumsuz söz varsa kırmızı, yalnızca olumlu söz varsa yeşil. Yorumdan sonuç çıkmazsa Google'ın otopark alanı kullanılır.
+export function parking(options, reviews) {
+  let good = null;
+  for (const r of reviews ?? []) {
+    const t = parkTalk(r.originalText?.text ?? r.text?.text ?? r.text); if (!t) continue;
+    const x = { ...t, src: 'review', by: r.authorAttribution?.displayName ?? r.author ?? 'Google kullanıcısı' };
+    if (t.state === 'bad') return x; good ??= x;
+  }
+  if (good) return good;
+  const o = options ?? {}, g = (text, state = 'good') => ({ state, src: 'google', text });
+  if (o.freeParkingLot || o.freeGarageParking) return g('Ücretsiz otopark var');
+  if (o.paidParkingLot || o.paidGarageParking) return g('Ücretli otopark var');
+  if (o.valetParking) return g('Vale hizmeti var');
+  if (o.freeStreetParking || o.paidStreetParking) return g(`Sokakta ${o.freeStreetParking ? 'ücretsiz' : 'ücretli'} park yeri var`);
+  if (o.freeParkingLot === false && o.paidParkingLot === false) return g('Otopark yok', 'bad');
+  return null;
+}
