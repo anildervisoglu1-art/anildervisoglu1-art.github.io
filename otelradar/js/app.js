@@ -28,6 +28,7 @@ const I = {
   sort: '<path d="M7 5v14M7 19l-3-3M7 19l3-3M13 7h7M13 12h5M13 17h3"/>',
   phone: '<path d="M6 3.500h3l1.500 4.500-2 1.500a11 11 0 0 0 5 5l1.500-2 4.500 1.500v3a2 2 0 0 1-2.200 2A16 16 0 0 1 4 5.700a2 2 0 0 1 2-2.200z"/>',
   globe: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/>',
+  photo: '<rect x="3.500" y="5" width="17" height="14" rx="2.500"/><circle cx="9" cy="10" r="1.600"/><path d="m4 17 5-4.500 3.500 3 3-2.500 4.500 4"/>',
   route: '<path d="M12 2.800 21.200 12 12 21.200 2.800 12z"/><path d="M9 14.500V12a1.500 1.500 0 0 1 1.500-1.500H15M13 8.500l2 2-2 2"/>',
   share: '<path d="M12 15V3.500M8 7l4-3.500L16 7M6 11H5v9.500h14V11h-1"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
@@ -148,9 +149,11 @@ const distText = (h) => { const d = C.fmtKm(distKm(h)); return d ? `${byUser() ?
 const place = (h) => [h.ilce, h.il].filter((x, i, a) => x && a.indexOf(x) === i).join(', ');
 const rate = (h) => (h.rating ? `<span class="rate">${star}<b>${C.fmtRating(h.rating)}</b> <span class="n">${C.fmtCount(h.count)} değerlendirme</span></span>` : '<span class="rate"><span class="n">Henüz Google puanı yok</span></span>');
 const heartBtn = (h) => `<button class="round heart ${isFav(h.id) ? 'on' : ''}" data-act="fav" data-id="${esc(h.id)}" aria-pressed="${isFav(h.id)}" aria-label="Favorilere ekle: ${esc(h.name)}">${ic('heart')}</button>`;
-const cmpBtn = (h) => { const on = S.compare.includes(h.id); return `<button class="cmp ${on ? 'on' : ''}" data-act="cmp" data-id="${esc(h.id)}" aria-pressed="${on}">${ic(on ? 'check' : 'compare')}<span>${on ? 'Karşılaştırmada' : 'Karşılaştır'}</span></button>`; };
+const cmpBtn = (h) => { const on = S.compare.includes(h.id); return `<button class="cmp ${on ? 'on' : ''}" data-act="cmp" data-id="${esc(h.id)}" aria-pressed="${on}">${ic(on ? 'check' : 'compare')}<span>${on ? 'Seçildi' : 'Karşılaştır'}</span></button>`; };
 const revUrl = (h) => web(h.reviewsUri) ?? `https://search.google.com/local/reviews?placeid=${encodeURIComponent(h.id)}`;
-const cardActs = (h) => `<div class="c-acts">${h.count ? `<a class="rv" href="${esc(revUrl(h))}" target="_blank" rel="noopener" aria-label="Yorumları oku: ${esc(h.name)}">${ic('chat')}Yorumları oku</a>` : ''}${cmpBtn(h)}</div>`;
+// Deneme anahtarı fotoğraf vermez: otelin Google'daki fotoğraf sayfası açılır, sayfa adresi gelmediyse otelin kendi sayfası.
+const phoUrl = (h) => web(h.photosUri) ?? web(h.mapsUri) ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.name)}&query_place_id=${encodeURIComponent(h.id)}`;
+const cardActs = (h) => `<div class="c-acts${h.photos?.length ? '' : ' three'}">${h.photos?.length ? '' : `<a class="fo" href="${esc(phoUrl(h))}" target="_blank" rel="noopener" aria-label="Fotoğraflar: ${esc(h.name)}">${ic('photo')}Fotoğraflar</a>`}${h.count ? `<a class="rv" href="${esc(revUrl(h))}" target="_blank" rel="noopener" aria-label="Yorumları oku: ${esc(h.name)}">${ic('chat')}Yorumlar</a>` : ''}${cmpBtn(h)}</div>`;
 const attr = (h) => (h.attributions?.length ? `<p class="fine">Kaynak: ${h.attributions.map((a) => (web(a.uri) ? `<a href="${esc(a.uri)}" target="_blank" rel="noopener">${esc(a.name)}</a>` : esc(a.name))).join(', ')}</p>` : '');
 const trustTag = (h) => { const t = C.trust(h); return t ? `<em class="tr ${{ 'Az yorum': 'lo', 'Yeterli yorum': 'mid', 'Çok yorum': 'hi' }[t]}">${t}</em>` : ''; };
 const tile = (h) => `<div class="tile ${h.rating >= 4.5 ? 'good' : ''}"><b>${C.fmtRating(h.rating)}</b>${h.rating ? star : ''}</div>`;
@@ -483,7 +486,7 @@ function paintDetail(h, partial) {
   const facts = [['Tür', h.kind ?? 'Bilinmiyor'], ['Resmî yıldız sınıfı', 'Bilinmiyor'], ['Otel konsepti', 'Bilinmiyor'], ['Çocuklara uygun', yes(h.child)], ['Evcil hayvan', yes(h.dogs)], ['Ücretsiz otopark', yes(h.freeParking)], ['Kahvaltı servisi', yes(h.breakfast)], ['Tekerlekli sandalye girişi', yes(h.wheelchair)], ['Fiyat', 'Fiyat kaynağı bağlı değil']];
   const keep = new Map($$('.ph[data-state="ok"]', el).map((p) => [p.dataset.photo, p]));
   el.innerHTML = `<div class="page det"><a class="round float" href="#/" data-act="back" aria-label="Geri">${ic('back')}</a><div class="float-r"><button class="round" data-act="share" aria-label="Paylaş">${ic('share')}</button></div>
-    <div class="gal ${n ? '' : 'none'}" tabindex="0" aria-label="Fotoğraf galerisi">${n ? Array.from({ length: n }, (_, i) => photo(h, i, true)).join('') : ''}</div>${n > 1 ? `<div class="gal-n"><span id="gn">1</span> / ${n}</div>` : ''}
+    <div class="gal ${n ? '' : 'none'}" tabindex="0" aria-label="Fotoğraf galerisi">${n ? Array.from({ length: n }, (_, i) => photo(h, i, true)).join('') : ''}</div>${n ? '' : `<a class="fo-big" href="${esc(phoUrl(h))}" target="_blank" rel="noopener">${ic('photo')}<span><b>Otelin fotoğraflarını gör</b>Google'da açılır</span>${ic('right')}</a>`}${n > 1 ? `<div class="gal-n"><span id="gn">1</span> / ${n}</div>` : ''}
     <div class="det-b"><h1>${esc(h.name)}</h1><p class="where">${esc(h.address ?? place(h))}</p>
     <div class="big">${h.rating ? `<a href="${esc(revs)}" target="_blank" rel="noopener"><strong>${C.fmtRating(h.rating)}</strong><div>${star} Google puanı<br><span class="rl">${C.fmtCount(h.count)} değerlendirme</span></div></a>` : '<span>Henüz Google puanı yok</span>'}${LOGO}</div>${trustTag(h)}
     ${h.status === 'CLOSED_TEMPORARILY' ? '<p class="warn">Google\'da geçici olarak kapalı görünüyor.</p>' : ''}

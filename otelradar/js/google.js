@@ -59,6 +59,7 @@ export function toCard(p) {
     })),
     mapsUri: p.googleMapsUri ?? null,
     reviewsUri: p.googleMapsLinks?.reviewsUri ?? null,
+    photosUri: p.googleMapsLinks?.photosUri ?? null,
     status: p.businessStatus ?? null,
     attributions: (p.attributions ?? []).map((a) => ({ name: a.provider, uri: a.providerUri })),
     child: bool(p.goodForChildren),
