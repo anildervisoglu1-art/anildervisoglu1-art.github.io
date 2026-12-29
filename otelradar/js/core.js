@@ -102,6 +102,28 @@ export function genitive(s) {
   const e = { a: 'ı', ı: 'ı', â: 'ı', e: 'i', i: 'i', î: 'i', o: 'u', u: 'u', ö: 'ü', ü: 'ü' }[v];
   return `${s}'${/[aeıioöuüâî]$/i.test(s) ? 'n' : ''}${e}n`;
 }
+// "van otelleri", "samsun ili" gibi yazılınca yalnızca yer adı kalır. Tek başına "otel" silinmez.
+export const placeWords = (n) => n.replace(/['’]/g, ' ').replace(/\s+/g, ' ').trim().replace(/( (otel|oteli|oteller|otelleri|otelde|konaklama|ili|ilinde|ilcesi|sehri))+$/, '');
+const SUFFIX = /^ ?(y?[aeiu]|[dt][ae]|[dt][ae]n|n?[iu]n|[dt][ae]ki|l[iu])$/;
+// Yazılan sözcüğü bilinen yer adına çevirir: önce Türkçe ek ("vana", "muglaya"), sonra küçük yazım hatası ("anlara").
+export function fixPlace(n, names) {
+  const all = [...new Set(names)].map((name) => ({ name, k: norm(name) }));
+  const stem = all.filter((x) => n.startsWith(x.k) && SUFFIX.test(n.slice(x.k.length))).sort((a, b) => b.k.length - a.k.length)[0];
+  if (stem) return { name: stem.name, why: 'ek' };
+  if (n.length < 5) return null;
+  const max = n.length < 8 ? 1 : 2; let best = null;
+  for (const x of all) { const d = edits(n, x.k); if (d <= max && x.k.length > 3 && (!best || d < best.d)) best = { name: x.name, why: 'yazim', d }; }
+  return best;
+}
+function edits(a, b) { // yer değiştirmiş iki harf tek hata sayılır
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  const m = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]); for (let j = 0; j <= b.length; j++) m[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    m[i][j] = Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) m[i][j] = Math.min(m[i][j], m[i - 2][j - 2] + 1);
+  }
+  return m[a.length][b.length];
+}
 export const within = (o, i) => !!o && i.south >= o.south && i.north <= o.north && i.west >= o.west && i.east <= o.east;
 // En sık geçen ilçe: harita aramasına anlaşılır bir ad verir.
 export function areaName(list) {

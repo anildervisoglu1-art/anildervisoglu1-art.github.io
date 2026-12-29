@@ -100,9 +100,11 @@ export function createApi({ getKey, isDemo, take, usage, config, fetchImpl = (..
   // Google'ın kartsız deneme anahtarı fotoğraf ve yorum vermez, bu alanlar hiç istenmez.
   const fields = (list) => list.filter((f) => !(isDemo() && (f === 'photos' || f === 'reviews')) && !(noLinks && f === 'googleMapsLinks'));
   // Anahtar yorum bağlantısı alanını desteklemezse istek o alan olmadan bir kez yinelenir.
-  const withLinks = (ask) => ask().catch((e) => { if (noLinks || e.code !== 'BAD') throw e; noLinks = true; return ask(); });
+  const withLinks = (ask) => ask().catch((e) => { if (noLinks || !['BAD', 'KEY'].includes(e.code)) throw e; noLinks = true; return ask(); });
 
-  async function google(sku, url, { method = 'GET', mask, body } = {}) {
+  // Google'da anlık sorun olursa istek kendiliğinden bir kez yinelenir.
+  const google = (...a) => once(...a).catch(async (e) => { if (e.code !== 'UPSTREAM') throw e; await new Promise((ok) => setTimeout(ok, 700)); return once(...a); });
+  async function once(sku, url, { method = 'GET', mask, body } = {}) {
     const key = getKey();
     if (!key) throw new ApiError(503, 'SETUP', 'Google Places anahtarı henüz tanımlanmadı.');
     // Aynı anda gelen birebir aynı istekler tek istek olarak gider. Yanıt saklanmaz.

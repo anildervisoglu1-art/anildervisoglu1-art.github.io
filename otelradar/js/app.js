@@ -355,7 +355,7 @@ function renderList() {
   if (s.error && !s.hotels.length) body = problem(s.error, 'retry');
   else if (!s.hotels.length && s.loading) body = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
   else if (!list.length && !s.loading) body = `<div class="empty-s"><h2>${s.hotels.length ? 'Bu filtrelere uyan otel yok' : s.il && !s.ilce ? 'Bu ilde otel bulunamadı' : 'Bu alanda otel bulunamadı'}</h2><p>${s.hotels.length ? `Bulunan ${s.hotels.length} otelin hiçbiri seçtiğin koşulları karşılamıyor.` : s.il && s.all.length ? `Google yalnızca komşu ${s.ilce ? 'ilçelerden' : 'illerden'} sonuç verdi, onlar gösterilmedi.` : C.activeCount(S.filters) ? 'Daha geniş bir alan seç veya filtreleri gevşet.' : 'Daha geniş bir alan seç.'}</p><button class="btn" data-act="${C.activeCount(S.filters) ? 'reset' : 'search'}">${C.activeCount(S.filters) ? 'Filtreleri temizle' : 'Başka bölge ara'}</button></div>${limits(s)}`;
-  else body = `<div class="src">${LOGO}${S.sort === 'rec' ? '<button class="link" data-act="why">Nasıl sıralanıyor?</button>' : ''}</div>${S.filters.phrase ? `<p class="fine note">"${esc(S.filters.phrase)}" ifadesi Google arama eşleşmesidir. Rezervasyondan önce otelden doğrula.</p>` : ''}${hiddenCount() ? `<div class="hidbar"><p>Seçtiğin filtre: ${esc(filterWords())}. <b>${hiddenCount()} otel gizli.</b></p><button class="link" data-act="reset">Hepsini göster</button></div>` : ''}${picksBox(list)}<div class="cards">${list.map(card).join('')}</div>${s.loading ? '<div class="skel"></div>' : limits(s)}${s.abroad.size && !s.loading ? `<p class="fine">Türkiye dışında kalan ${s.abroad.size} sonuç gösterilmedi.</p>` : ''}`;
+  else body = `<div class="src">${LOGO}${S.sort === 'rec' ? '<button class="link" data-act="why">Nasıl sıralanıyor?</button>' : ''}</div>${S.filters.phrase ? `<p class="fine note">"${esc(S.filters.phrase)}" ifadesi Google arama eşleşmesidir. Rezervasyondan önce otelden doğrula.</p>` : ''}${s.saturated.length && !s.loading ? `<div class="hidbar"><p><b>Google ilk ${s.all.length} oteli verdi.</b> Daha fazlası olabilir.</p><button class="link" data-act="deepen">Kalanını getir</button></div>` : ''}${hiddenCount() ? `<div class="hidbar"><p>Seçtiğin filtre: ${esc(filterWords())}. <b>${hiddenCount()} otel gizli.</b></p><button class="link" data-act="reset">Hepsini göster</button></div>` : ''}${picksBox(list)}<div class="cards">${list.map(card).join('')}</div>${s.loading ? '<div class="skel"></div>' : limits(s)}${s.abroad.size && !s.loading ? `<p class="fine">Türkiye dışında kalan ${s.abroad.size} sonuç gösterilmedi.</p>` : ''}`;
   // Yüklenmiş fotoğraflar yeniden çizimde korunur.
   const kept = new Map($$('.ph[data-state="ok"]', el).map((p) => [p.dataset.photo, p]));
   el.innerHTML = `<div class="page">${head}${body}</div>`;
@@ -625,8 +625,23 @@ function searchSheet(fill = '') {
   q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const b = $('#sug [data-first]') ?? $('#sug [data-act="sug"], #sug [data-act="sug-hotel"]'); if (b) b.click(); else if (q.value.trim().length > 2) suggest(q.value, true, true); } });
   $('#sug').addEventListener('touchmove', () => { if (document.activeElement === q) q.blur(); }, { passive: true });
 }
+const PLACE_NAMES = [...PROVINCES, ...AREAS.map((x) => x.name), ...DISTRICTS.filter((d) => d.name !== 'Merkez').map((d) => d.name)];
+// Yazılan söz hiçbir yer adına uymuyorsa ek veya yazım hatası düzeltilir: "vana" Van, "anlara" Ankara, "samsun atakuma" Atakum olur.
+function readPlace(q) {
+  const n = C.placeWords(C.norm(q)), hit = (t, x) => { const k = C.norm(t); return k.startsWith(x) || k.split(' ').some((w) => w.startsWith(x)); };
+  if (n.length < 3 || PLACE_NAMES.some((t) => hit(t, n))) return { n };
+  const [a, ...b] = n.split(' '), tail = b.join(' ');
+  const pf = tail && (PROVINCES.find((p) => C.norm(p) === a) ?? C.fixPlace(a, PROVINCES)?.name);
+  if (pf) {
+    const names = [...DISTRICTS.filter((d) => d.il === pf).map((d) => d.name), ...AREAS.filter((x) => ilOf(x) === pf).map((x) => x.name)];
+    if (names.some((t) => hit(t, tail))) return { n: `${C.norm(pf)} ${tail}` };
+    const t = C.fixPlace(tail, names); return t ? { n: `${C.norm(pf)} ${C.norm(t.name)}`, guess: t.why === 'yazim' && t.name } : { n };
+  }
+  if (DISTRICTS.some((d) => `${C.norm(d.name)} ${C.norm(d.il)}`.startsWith(n))) return { n };
+  const f = C.fixPlace(n, PLACE_NAMES); return f ? { n: C.norm(f.name), guess: f.why === 'yazim' && f.name } : { n };
+}
 function suggest(v, force = false, open = false) {
-  const box = $('#sug'), q = v.trim(), n = C.norm(q); clearTimeout(sugT); const no = ++sugNo;
+  const box = $('#sug'), q = v.trim(), key = C.norm(q), { n, guess } = readPlace(q); clearTimeout(sugT); const no = ++sugNo;
   const line = (act, d, t, s, i = 'pin') => `<button data-act="${act}" ${d}>${ic(i)}<span>${esc(t)}<small>${esc(s)}</small></span></button>`;
   const starts = (t) => C.norm(t).split(' ').some((w) => w.startsWith(n)) || C.norm(t).startsWith(n) || n.startsWith(`${C.norm(t)} `); // "samsun atakum" yazınca Samsun ekranda kalır
   if (!n) {
@@ -637,7 +652,8 @@ function suggest(v, force = false, open = false) {
       <h3>81 il</h3><div class="wrap">${PROVINCES.map((p) => `<button class="chip" data-act="prov" data-n="${p}">${p}</button>`).join('')}</div>`;
     box.scrollTop = 0; return;
   }
-  const prov = PROVINCES.filter(starts).slice(0, 4);
+  const prov = PROVINCES.filter(starts).slice(0, 4), st = C.fixPlace(n, PROVINCES);
+  if (st?.why === 'ek' && !prov.includes(st.name)) prov.unshift(st.name); // "muşa" hem Muş hem Musabeyli olabilir, ikisi de görünür
   // Tek bir il yazıldıysa ilçeleri de açılır. "samsun ata" gibi yazılınca o ilin ilçeleri süzülür.
   const il = n.length > 2 ? prov.find((p) => C.norm(p) === n || n.startsWith(`${C.norm(p)} `)) ?? (prov.length === 1 && C.norm(prov[0]).startsWith(n) ? prov[0] : null) : null;
   const rest = il && n.startsWith(`${C.norm(il)} `) ? n.slice(C.norm(il).length + 1).trim() : '';
@@ -657,17 +673,17 @@ function suggest(v, force = false, open = false) {
     if (own.length && !own0) own[0] = own[0].replace('<button ', '<button data-first ');
     const chip = (x, k) => `<button class="chip" data-act="region" data-i="${x.i}"${rest && !k ? ' data-first' : ''}>${x.name}</button>`;
     const where = inIl.length + spots.length ? `<h2 class="q-h">${C.genitive(il)} neresi?</h2>${spots.length ? `<h3>Tatil yerleri</h3><div class="wrap">${spots.map((x, k) => chip(x, inIl.length || k)).join('')}</div>` : ''}${inIl.length ? `<h3>İlçeler</h3><div class="ilg">${inIl.map((d, k) => `<button data-act="ilce" data-il="${il}" data-n="${d.name}"${rest && !k ? ' data-first' : ''}><span>${d.name}</span>${ic('right')}</button>`).join('')}</div>` : ''}${rest ? `<div class="lines">${pr(il)}</div>` : ''}` : '';
-    box.innerHTML = `${own.length ? `<div class="lines">${own.join('')}</div>` : ''}${where}${areas.length ? `<h3>Bölgeler</h3><div class="lines">${areas.map(g).join('')}</div>` : ''}${hotels.length ? `<h3>Oteller</h3><div class="lines">${hotels.map(g).join('')}</div>` : ''}${items.length ? LOGO : ''}${state === 'own' ? `<div class="lines">${line('sug-more', '', `"${q}" için Google'da ara`, 'Aynı adlı otel ve yerler', 'search')}</div>` : ''}
+    box.innerHTML = `${guess ? `<p class="guess">Bunu mu demek istedin: <b>${esc(guess)}</b></p>` : ''}${own.length ? `<div class="lines">${own.join('')}</div>` : ''}${where}${areas.length ? `<h3>Bölgeler</h3><div class="lines">${areas.map(g).join('')}</div>` : ''}${hotels.length ? `<h3>Oteller</h3><div class="lines">${hotels.map(g).join('')}</div>` : ''}${items.length ? LOGO : ''}${state === 'own' ? `<div class="lines">${line('sug-more', '', `"${q}" için Google'da ara`, 'Aynı adlı otel ve yerler', 'search')}</div>` : ''}
       <p class="state" role="status">${state === 'wait' && !items.length ? 'Aranıyor' : state === 'done' && !items.length && !own.length ? `"${esc(q)}" için yer bulunamadı. Yazımı kontrol et veya ilçe adını dene.` : state === 'short' && !own.length ? 'En az 3 harf yaz.' : ''}</p>${state?.message ? `<p class="warn">${esc(state.message)}</p>` : ''}`;
   };
-  sugLast = sugLast.filter((x) => starts(x.title) || C.norm(x.title).includes(n));
+  sugLast = sugLast.filter((x) => starts(x.title) || C.norm(x.title).includes(key));
   if (q.length < 3) { draw(sugLast, 'short'); return; }
-  const mem = sugMemo.get(n); if (mem) { sugLast = mem; draw(mem, 'done'); return; }
+  const mem = sugMemo.get(key); if (mem) { sugLast = mem; draw(mem, 'done'); return; }
   // Adı uygulamada zaten kayıtlı yer için Google isteği harcanmaz.
   if (!force && (il || [...AREAS, ...DISTRICTS].some((x) => C.norm(x.name) === n)) && (!rest || inIl.length + spots.length)) { draw(sugLast, 'own'); return; }
   draw(sugLast, 'wait');
   sugT = setTimeout(async () => {
-    try { const { items } = await api('suggest', { q }); if (no !== sugNo || !finder.open) return; sugMemo.set(n, items); sugLast = items; draw(items, 'done'); if (open) $('#sug [data-act="sug"], #sug [data-act="sug-hotel"]')?.click(); } catch (e) { if (no === sugNo && finder.open) draw(sugLast, e); }
+    try { const { items } = await api('suggest', { q }); if (no !== sugNo || !finder.open) return; sugMemo.set(key, items); sugLast = items; draw(items, 'done'); if (open) $('#sug [data-act="sug"], #sug [data-act="sug-hotel"]')?.click(); } catch (e) { if (no === sugNo && finder.open) draw(sugLast, e); }
   }, force ? 0 : 450);
 }
 
