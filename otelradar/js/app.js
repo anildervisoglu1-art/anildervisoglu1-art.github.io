@@ -32,6 +32,7 @@ const I = {
   photo: '<rect x="3.500" y="5" width="17" height="14" rx="2.500"/><circle cx="9" cy="10" r="1.600"/><path d="m4 17 5-4.500 3.500 3 3-2.500 4.500 4"/>',
   route: '<path d="M12 2.800 21.200 12 12 21.200 2.800 12z"/><path d="M9 14.500V12a1.500 1.500 0 0 1 1.500-1.500H15M13 8.500l2 2-2 2"/>',
   share: '<path d="M12 15V3.500M8 7l4-3.500L16 7M6 11H5v9.500h14V11h-1"/>',
+  baby: '<circle cx="12" cy="12.500" r="8"/><path d="M12 4.500c-1.800 1.600-.4 3.700 1.300 3M9 12v.6M15 12v.6M9.300 15.400c1.500 1.700 3.900 1.700 5.400 0"/>',
   sort: '<path d="M7 4.500v15M3.500 16 7 19.500l3.500-3.500M17 19.500v-15M13.500 8 17 4.500 20.500 8"/>',
   down: '<path d="m6 9.500 6 6 6-6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
@@ -170,13 +171,15 @@ const tile = (h) => `<div class="tile" role="img" aria-label="${h.rating ? `Goog
 // Otopark işareti: yeşil P sorunsuz, kırmızı P sorunlu. Bilgi yoksa işaret konmaz. Kullanıcının kendi işareti önce gelir.
 const parkOf = (h) => { const m = store.get('park', {})[h.id]; return m ? { state: m, src: 'me' } : S.full.get(h.id)?.park ?? h.park ?? null; };
 const pMark = (st) => `<span class="pk ${st ?? 'un'}" role="img" aria-label="${{ good: 'Otopark: olumlu', bad: 'Otopark: sorunlu' }[st] ?? 'Otopark bilgisi yok'}">P</span>`;
-const parkTag = (h) => { const p = parkOf(h); return p ? pMark(p.state) : ''; };
+// Bebek işareti, Google'da "çocuklara uygun" olarak işaretli otele konur. Google'da ayrı bir bebek bilgisi yoktur.
+const baby = `<span class="pk kid" role="img" aria-label="Çocuklara uygun">${ic('baby')}</span>`, isKid = (h) => (S.full.get(h.id)?.child ?? h.child) === true;
+const parkTag = (h) => { const p = parkOf(h); return `${p ? pMark(p.state) : ''}${isKid(h) ? baby : ''}`; };
 function parkBox(h) {
   const p = parkOf(h), t = !p ? 'Otopark bilgisi yok' : p.src === 'google' ? p.text : p.state === 'good' ? 'Park etmek sorun değil' : 'Otoparkta sorun var';
   const from = !p ? '' : p.src === 'me' ? 'Senin işaretin.' : p.src === 'google' ? "Google'daki otel bilgisinden." : `"${esc(p.text)}" <span class="by2">${esc(p.by)}, Google yorumu.</span>`;
   const note = p?.src === 'review' ? "Google'ın verdiği en fazla 5 yoruma bakıldı." : p?.src === 'me' ? '' : S.cfg?.demo ? 'Ücretsiz anahtar yorumları vermiyor, yorumlara bakılamadı.' : 'Gelen yorumlarda otoparktan söz edilmiyor.';
   const b = (v, x) => { const on = p?.src === 'me' && p.state === v; return `<button class="chip ${on ? 'on' : ''}" data-act="park" data-id="${esc(h.id)}" data-v="${v}" aria-pressed="${on}">${pMark(v)}${x}</button>`; };
-  return `<section class="pkb"><div class="pkh">${pMark(p?.state)}<div><b>${t}</b>${from || note ? `<p>${from}${from && note ? ' ' : ''}${note}</p>` : ''}</div></div><p class="pkq">Yorumları okuduysan kendin işaretle:</p><div class="pkc">${b('good', 'Park kolay')}${b('bad', 'Sorunlu')}</div></section>`;
+  return `<section class="pkb"><div class="pkh">${pMark(p?.state)}<div><b>${t}</b>${from || note ? `<p>${from}${from && note ? ' ' : ''}${note}</p>` : ''}</div></div><p class="pkq">Yorumları okuduysan kendin işaretle:</p><div class="pkc">${b('good', 'Park kolay')}${b('bad', 'Sorunlu')}</div>${isKid(h) ? `<div class="pkh kidr">${baby}<div><b>Çocuklara uygun</b><p>Google'daki otel bilgisinden. Bebek yatağı, mama sandalyesi gibi ayrıntıları otele sor.</p></div></div>` : ''}</section>`;
 }
 const cntRow = (h) => `<div class="cr">${h.photos?.length || !h.rating ? rate(h) : `<p class="rate"><span class="n">${C.fmtCount(h.count)} değerlendirme</span></p>`}${parkTag(h)}</div>`;
 const lead = (h) => (h.photos?.length ? photo(h) : tile(h));
