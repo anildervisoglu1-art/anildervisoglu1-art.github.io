@@ -183,3 +183,9 @@ body[data-view=detail] #toast{bottom:calc(var(--tab) + 88px)}
 .mini:not(.pic){grid-template-columns:minmax(0,1fr);height:138px}.mini.pic{grid-template-columns:118px minmax(0,1fr)}
 @media(max-width:350px){.allh h2{font-size:18px;white-space:nowrap}.allh .btn{padding:0 12px;font-size:14px}}
 .btn:not(.ghost){background:var(--teal)}.bar .btn:not(.ghost){background:#5ad1bf}.c-acts .fo{background:var(--teal2);color:#00564d}.s-why .link{min-height:32px;padding:4px 0}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:64px;border-radius:14px;background:#f1f5f9}.tile b{font-size:23px;letter-spacing:-.02em;line-height:1}.tile.good{background:var(--teal2);color:#00564d}.tile .star{width:15px;height:15px}
+.card:not(.pic):not(.bad),.pick:not(.pic){display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:center}.card-b{padding:0}.card:not(.pic) .r1 .n{color:var(--ink);font-weight:550}.pick .r1 .n{color:var(--ink);font-weight:550}
+.mini:not(.pic){grid-template-columns:84px minmax(0,1fr)}.mini>.tile{height:100%;border-radius:0}
+@media(max-width:389px){.card:not(.pic):not(.bad),.pick:not(.pic){grid-template-columns:58px minmax(0,1fr);gap:11px;padding:13px 11px}.card .tile,.pick .tile{height:58px}.r1{column-gap:6px}.r1 .rate{font-size:13.5px}}
+.card:not(.pic)>.ic{display:none}.card:not(.pic) .where,.pick .where{padding-right:0;font-size:13.5px;letter-spacing:-.01em}.card:not(.pic) .dots,.pick:not(.pic) .dots{column-gap:13px}.dots span+span:before{left:-9px}.pick>.ic{bottom:auto;top:15px}
+@media(max-width:389px){.card:not(.pic) .where,.pick:not(.pic) .where{font-size:13px;gap:4px}.where .ic{width:15px;height:15px}}

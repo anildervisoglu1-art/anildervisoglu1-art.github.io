@@ -160,12 +160,14 @@ const attr = (h) => (h.attributions?.length ? `<p class="fine">Kaynak: ${h.attri
 // Dolu yeşil rozet yalnızca puanı da 4,0 ve üstü olan çok yorumlu otele verilir: düşük puanlı otel övülmüş gibi görünmez.
 const trustTag = (h) => { const t = C.trust(h), hi = t === 'Çok yorum' && h.rating >= 4; return t ? `<em class="tr ${hi ? 'hi' : { 'Az yorum': 'lo', 'Yeterli yorum': 'mid', 'Çok yorum': 'flat-tr' }[t]}">${hi ? ic('check') : ''}${t}</em>` : ''; };
 const distRow = (h, common) => { const w = place(h), d = distText(h); return `<p class="where">${ic('pin')}<span class="dots">${[d, !d || w !== common ? w || 'Konum bilgisi yok' : null].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join('')}</span></p>`; };
-const rateRow = (h) => `<div class="r1">${rate(h)}${trustTag(h)}</div>`;
+// Puan kutusu kartın solunda durur. Fotoğraf varsa yerini fotoğraf alır, puan satıra geçer.
+const tile = (h) => `<div class="tile ${h.rating >= 4.5 ? 'good' : ''}"><b>${C.fmtRating(h.rating)}</b>${h.rating ? star : ''}</div>`;
+const lead = (h) => (h.photos?.length ? photo(h) : tile(h));
+const rateRow = (h) => `<div class="r1">${h.photos?.length || !h.rating ? rate(h) : `<span class="rate"><span class="n">${C.fmtCount(h.count)} değerlendirme</span></span>`}${trustTag(h)}</div>`;
 // Listenin çoğunda aynı olan yer adı kartlarda yinelenmez, farklı olan yazılır.
 const commonPlace = (list) => { const m = new Map(); for (const h of list) m.set(place(h), (m.get(place(h)) ?? 0) + 1); const [w, n] = [...m].sort((a, b) => b[1] - a[1])[0] ?? []; return n > 1 && n * 2 > list.length ? w : null; };
-// Fotoğraf varsa kartın solunda durur. Yoksa boş kutu konmaz, kart bütün genişliği kullanır.
 function card(h, common) {
-  return `<article class="card ${h.photos?.length ? 'pic' : ''}" data-hotel="${esc(h.id)}">${h.photos?.length ? photo(h) : ''}<div class="card-b"><h3><a href="#/otel/${esc(h.id)}">${esc(h.name)}</a></h3>
+  return `<article class="card ${h.photos?.length ? 'pic' : ''}" data-hotel="${esc(h.id)}">${lead(h)}<div class="card-b"><h3><a href="#/otel/${esc(h.id)}">${esc(h.name)}</a></h3>
     ${rateRow(h)}${distRow(h, common)}${h.kind && h.kind !== 'Otel' && h.kind.length < 18 ? `<em class="tag">${esc(h.kind)}</em>` : ''}
     ${h.status === 'CLOSED_TEMPORARILY' ? '<p class="warn">Geçici olarak kapalı</p>' : ''}${attr(h)}</div>${heartBtn(h)}${ic('right')}</article>`;
 }
@@ -340,7 +342,7 @@ const WHY_IC = { trust: 'mark', near: 'pin', count: 'chat', rating: 'trophy' };
 function picksBox(list, common) {
   if (list.length < 6 || S.search.loading) return '';
   const p = C.picks(list, refPoint()); if (!p.length) return '';
-  return `<section class="picks"><h2>Öne çıkan oteller</h2><p class="sub">Farklı özelliklere göre seçildi.</p>${p.map(({ why, h }) => `<article class="pick ${h.photos?.length ? 'pic' : ''}" data-hotel="${esc(h.id)}">${h.photos?.length ? photo(h) : ''}<div class="card-b"><small>${why.map((w) => `<span>${ic(WHY_IC[w])}${typeof WHY[w] === 'function' ? WHY[w]() : WHY[w]}</span>`).join('')}</small><h3><a href="#/otel/${esc(h.id)}">${esc(h.name)}</a></h3>${rateRow(h)}${distRow(h, common)}</div>${ic('right')}</article>`).join('')}</section>`;
+  return `<section class="picks"><h2>Öne çıkan oteller</h2><p class="sub">Farklı özelliklere göre seçildi.</p>${p.map(({ why, h }) => `<article class="pick ${h.photos?.length ? 'pic' : ''}" data-hotel="${esc(h.id)}">${lead(h)}<div class="card-b"><small>${why.map((w) => `<span>${ic(WHY_IC[w])}${typeof WHY[w] === 'function' ? WHY[w]() : WHY[w]}</span>`).join('')}</small><h3><a href="#/otel/${esc(h.id)}">${esc(h.name)}</a></h3>${rateRow(h)}${distRow(h, common)}</div>${ic('right')}</article>`).join('')}</section>`;
 }
 const sortRow = () => `<div class="sorts" role="group" aria-label="Sırala">${Object.entries(SORTS).map(([k, [t]]) => `<button class="${S.sort === k ? 'on' : ''}" data-act="set-sort" data-id="${k}" aria-pressed="${S.sort === k}">${S.sort === k ? ic('check') : ''}${t()}</button>`).join('')}</div><p class="s-why">${SORTS[S.sort][1]()}${S.sort === 'rec' ? ' <button class="link" data-act="why">Nasıl sıralanıyor?</button>' : ''}</p>`;
 function limits(s) {
@@ -424,7 +426,7 @@ function renderMap() {
   const list = visible(); M?.setHotels(list);
   renderMapCards();
 }
-function mini(h) { return `<article class="mini ${h.photos?.length ? 'pic' : ''}" data-hotel="${esc(h.id)}">${h.photos?.length ? photo(h) : ''}<div class="mini-b"><h3><a href="#/otel/${esc(h.id)}">${esc(h.name)}</a></h3><p class="where">${esc([place(h), distText(h)].filter(Boolean).join(' · '))}</p>${rateRow(h)}<div class="mini-f">${cmpBtn(h)}${heartBtn(h)}</div></div></article>`; }
+function mini(h) { return `<article class="mini ${h.photos?.length ? 'pic' : ''}" data-hotel="${esc(h.id)}">${lead(h)}<div class="mini-b"><h3><a href="#/otel/${esc(h.id)}">${esc(h.name)}</a></h3><p class="where">${esc([place(h), distText(h)].filter(Boolean).join(' · '))}</p>${rateRow(h)}<div class="mini-f">${cmpBtn(h)}${heartBtn(h)}</div></div></article>`; }
 let cardsOff = false, group = null;
 function renderMapCards() {
   const box = $('#map-cards'), all = visible();
