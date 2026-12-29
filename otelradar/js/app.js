@@ -141,8 +141,8 @@ let toastT;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3400); }
 const GM = '<span class="gm" translate="no">Google Maps</span>';
 const LOGO = '<img class="logo" src="icons/google-maps.svg" alt="Google Maps" translate="no">';
-// Kullanıcı aranan yerin yakınındaysa ona, değilse arama merkezine göre ölçülür. Arama alanı dışındaki otele "merkeze" uzaklık yazılmaz.
-const byUser = () => !!S.user && (!S.search || C.distanceKm(S.user, S.search.ref) < 60);
+// Bir yer arandıysa uzaklık hep o yerin merkezine göredir. Yalnızca "Yakınımdaki oteller" kullanıcıya göre ölçülür. Arama alanı dışındaki otele "merkeze" uzaklık yazılmaz.
+const byUser = () => !!S.user && (!S.search || !!S.search.mine);
 const refPoint = () => (byUser() ? S.user : S.search?.ref);
 const distKm = (h) => { const q = S.search?.rect; return byUser() || (q && h.lat >= q.south && h.lat <= q.north && h.lng >= q.west && h.lng <= q.east) ? C.distanceKm(refPoint(), h) : null; };
 const distText = (h) => { const d = C.fmtKm(distKm(h)); return d ? `${byUser() ? 'Sana' : 'Merkeze'} ${d}` : null; };
@@ -206,13 +206,13 @@ async function scan(s, rect, no, from = { token: null, page: 0, raw: 0 }) {
   return true;
 }
 let navNo = 0; // geç gelen konum yanıtı, bu sırada başlatılmış yeni aramanın yerine geçemez
-async function runSearch({ label, rect, ref, il = null, ilce = null, fit = true, auto = false, keep = null }) {
+async function runSearch({ label, rect, ref, il = null, ilce = null, fit = true, auto = false, keep = null, mine = false }) {
   const f = S.filters, q = queryFor(f), plus = C.needsPlus(f);
-  const key = JSON.stringify([q, plus, il, ilce, Object.values(rect).map((x) => +x.toFixed(4))]);
+  const key = JSON.stringify([q, plus, il, ilce, mine, Object.values(rect).map((x) => +x.toFixed(4))]);
   const no = ++runNo; navNo++;
   const hit = memo.get(key);
   if (S.search?.key !== key) $('#v-list').scrollTop = 0;
-  S.search = hit ? Object.assign(hit, { label, ref: ref ?? hit.ref, loading: false }) : { key, label, rect, ref: ref ?? C.rectCenter(rect), il, ilce, q, plus, keep, all: [], hotels: [], saturated: [], requests: 0, abroad: new Set(), loading: true, error: null };
+  S.search = hit ? Object.assign(hit, { label, ref: ref ?? hit.ref, loading: false }) : { key, label, rect, ref: ref ?? C.rectCenter(rect), il, ilce, mine, q, plus, keep, all: [], hotels: [], saturated: [], requests: 0, abroad: new Set(), loading: true, error: null };
   const s = S.search;
   selectHotel(null);
   if (fit) fitMap(rect);
@@ -249,7 +249,7 @@ async function deepen() {
 function retry(old = null) {
   const s = S.search; if (!s) return;
   if (s.resume && !needsNew(S.filters)) return resume(s);
-  runSearch({ label: s.label, rect: s.rect, ref: s.ref, il: s.il, ilce: s.ilce, fit: false, keep: s.loading || !s.hotels.length ? s.keep : { s, f: old ?? S.filters } });
+  runSearch({ label: s.label, rect: s.rect, ref: s.ref, il: s.il, ilce: s.ilce, mine: s.mine, fit: false, keep: s.loading || !s.hotels.length ? s.keep : { s, f: old ?? S.filters } });
 }
 const visible = () => (S.search ? C.sortHotels(C.applyFilters(S.search.hotels, S.filters), S.sort, refPoint()) : []);
 function filtersChanged(old) {
@@ -306,7 +306,7 @@ function locationSheet(denied, act) {
     <li>Buraya dönüp yeniden dene. Safari sorarsa <b>İzin Ver</b>'e dokun.</li></ol>` : '<p>İzin açık ama telefonun konumunu bulamadı. Kapalı alanda veya zayıf sinyalde olabilir. Biraz bekleyip yeniden dene.</p>'}<p class="fine">Konum vermeden de bölge arayabilir ya da haritayı kullanabilirsin.</p>`,
   `<button class="btn ghost" data-act="search">Bölge ara</button><button class="btn grow" data-act="${act}">Yeniden dene</button>`);
 }
-async function nearby() { closeSheet(); const no = ++navNo, p = await locate('near'); if (p && no === navNo) { clean(); runSearch({ label: 'Yakınımdaki oteller', rect: C.rectAround(p, 6), ref: p }); go('liste'); } }
+async function nearby() { closeSheet(); const no = ++navNo, p = await locate('near'); if (p && no === navNo) { clean(); runSearch({ label: 'Yakınımdaki oteller', rect: C.rectAround(p, 6), ref: p, mine: true }); go('liste'); } }
 
 /* ---------- Keşfet ---------- */
 const POPULAR = ['Antalya', 'Side', 'Alanya', 'Bodrum', 'Çeşme', 'Fethiye'];
@@ -332,11 +332,11 @@ const toolbar = () => {
   const f = S.filters, n = C.activeCount(f);
   return `<div class="tools"><button class="tool ${n ? 'on' : ''}" data-act="filters">${ic('filter')}Filtrele${n ? ` (${n})` : ''}</button><button class="tool" data-act="sort">${ic('sort')}${SORTS[S.sort]}</button>${QUICK.map(([k, v, t]) => `<button class="tool ${f[k] === v ? 'on' : ''}" data-act="quick" data-k="${k}" data-v="${v}" aria-pressed="${f[k] === v}">${t}</button>`).join('')}</div>`;
 };
-const WHY = { trust: ['En güvenilir puan', () => 'Yüksek puan ve çok sayıda değerlendirme bir arada.'], near: ['Konumu en yakın', (h) => distText(h)], count: ['En çok değerlendirilen', (h) => `${C.fmtCount(h.count)} kişi puan vermiş.`] };
+const WHY = { trust: ['En güvenilir puan', () => 'Yüksek puan ve çok sayıda değerlendirme bir arada.'], near: [() => (byUser() ? 'Sana en yakın' : 'Merkeze en yakın'), (h) => distText(h) ?? ''], count: ['En çok değerlendirilen', (h) => `${C.fmtCount(h.count)} kişi puan vermiş.`] };
 function picksBox(list) {
   if (S.sort !== 'rec' || list.length < 6 || S.search.loading) return '';
   const p = C.picks(list, refPoint()); if (!p.length) return '';
-  return `<section class="picks"><h2>Öne çıkan 3 otel</h2>${p.map(({ why, h }) => `<a href="#/otel/${esc(h.id)}">${tile(h)}<span><small>${WHY[why][0]}</small><b>${esc(h.name)}</b>${esc(WHY[why][1](h))}</span>${ic('right')}</a>`).join('')}</section><h2 class="all">${list.length} otelin tamamı</h2>`;
+  return `<section class="picks"><h2>Öne çıkan ${p.length} otel</h2>${p.map(({ why, h }) => `<a href="#/otel/${esc(h.id)}">${tile(h)}<span><small>${why.map((w, i) => { const t = typeof WHY[w][0] === 'function' ? WHY[w][0]() : WHY[w][0]; return i ? `${t[0].toLocaleLowerCase('tr-TR')}${t.slice(1)}` : t; }).join(', ')}</small><b>${esc(h.name)}</b>${esc(why.map((w) => WHY[w][1](h)).filter(Boolean).join(' '))}</span>${ic('right')}</a>`).join('')}</section><h2 class="all">${list.length} otelin tamamı</h2>`;
 }
 function limits(s) {
   if (s.loading) return '';

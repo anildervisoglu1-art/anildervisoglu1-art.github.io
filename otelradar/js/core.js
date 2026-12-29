@@ -145,14 +145,14 @@ export function cluster(points, radius) {
 export const trust = (h) => (!h.rating || h.count == null ? null : h.count < 100 ? 'Az yorum' : h.count < 1000 ? 'Yeterli yorum' : 'Çok yorum');
 
 // Listenin başındaki üç öneri: her biri farklı bir nedenle seçilir, aynı otel iki kez çıkmaz.
+// Her etiket sözünü tutar: en yakın gerçekten en yakın, en çok değerlendirilen gerçekten en çok. Aynı otel iki etiketi birden taşıyabilir.
 export function picks(list, ref) {
-  const out = [], add = (why, h) => { if (h && !out.some((x) => x.h.id === h.id)) out.push({ why, h }); };
-  const left = () => list.filter((h) => h.rating && !out.some((x) => x.h.id === h.id));
-  add('trust', sortHotels(left(), 'rec')[0]);
-  const top = out[0]?.h.rating ?? 0;
-  if (ref) add('near', sortHotels(left().filter((h) => h.count >= 50 && h.rating >= Math.max(4, top - 0.5)), 'near', ref)[0]);
-  add('count', sortHotels(left().filter((h) => h.rating >= 4), 'count')[0]);
-  return out.length === 3 ? out : [];
+  const out = [], add = (why, h) => { if (!h) return; const o = out.find((x) => x.h.id === h.id); if (o) o.why.push(why); else out.push({ why: [why], h }); };
+  const rated = list.filter((h) => h.rating);
+  add('trust', sortHotels(rated, 'rec')[0]);
+  if (ref) add('near', sortHotels(list.filter((h) => h.lat != null && h.lng != null), 'near', ref)[0]);
+  add('count', sortHotels(rated, 'count')[0]);
+  return out.length > 1 ? out : [];
 }
 
 export const CRITERIA = [
