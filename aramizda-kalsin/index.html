@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>Aramızda Kalsın</title>
-<meta name="claude:search" content="Aramızda Kalsın, bir banka şubesinde geçen sosyal çıkarım oyunu (Among Us tarzı). Banka çalışanları görevlerini bitirir, aralarındaki hainler çalışanları bayıltır ve sabotaj yapar. Botlarla ya da odaya kodla girerek arkadaşlarla oynanır. Yukarıdan bakılan renkli iki harita, 38 bankacılık mini oyunu, toplantı ve oylama vardır.">
+<meta name="claude:search" content="Aramızda Kalsın, bir banka şubesinde geçen sosyal çıkarım oyunu (Among Us tarzı). Banka çalışanları görevlerini bitirir, aralarındaki hainler çalışanları öldürür ve sabotaj yapar. Botlarla ya da odaya kodla girerek arkadaşlarla oynanır. Yukarıdan bakılan renkli iki harita, 38 bankacılık mini oyunu, toplantı ve oylama vardır.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07343a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Aramızda Kalsın">
 <link rel="manifest" href="oyun.webmanifest"><link rel="icon" type="image/png" href="ikon.png"><link rel="apple-touch-icon" href="ikon.png">
 <meta property="og:title" content="Aramızda Kalsın"><meta property="og:description" content="Şubede bir hain var. Belki de sensin. Odaya gir, görevini yap, haini bul."><meta property="og:image" content="https://anildervisoglu1-art.github.io/aramizda-kalsin/kapak.jpg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700;1,800&display=swap">
-<link rel="stylesheet" href="css/stil.css?v=5">
+<link rel="stylesheet" href="css/stil.css?v=6">
 </head>
 <body>
 <canvas id="cv" aria-label="Oyun alanı"></canvas>
@@ -26,7 +26,7 @@
   <div id="tus">
     <button class="tus" id="kSab"><svg viewBox="0 0 24 24"><path d="M13 2L5 14h6l-1 8 9-13h-6z"/></svg><span>Sabotaj</span></button>
     <button class="tus" id="kGec"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM7 9h10M7 12h10M7 15h10"/></svg><span>Geçit</span></button>
-    <button class="tus kir" id="kBay"><svg viewBox="0 0 24 24"><path d="M9 4h6l-2 3c5 2 7 6 7 9 0 3-3 5-8 5s-8-2-8-5c0-3 2-7 7-9z"/></svg><span>Bayılt</span><b></b></button>
+    <button class="tus kir" id="kBay"><svg viewBox="0 0 24 24"><path d="M9 4h6l-2 3c5 2 7 6 7 9 0 3-3 5-8 5s-8-2-8-5c0-3 2-7 7-9z"/></svg><span>Öldür</span><b></b></button>
     <button class="tus" id="kRap"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l7 5V5L8 10zM18 9c1.5 2 1.5 4 0 6"/></svg><span>Bildir</span></button>
     <button class="tus ana" id="kKul"><svg viewBox="0 0 24 24"><path d="M8 11V5a2 2 0 014 0v5l5 1c2 .4 3 2 2.5 4L18 21H9l-5-7c-1-2 1-3 2.5-2z"/></svg><span>Kullan</span></button>
   </div>
@@ -54,8 +54,8 @@
 
 <section id="nasil" class="ekr dolu" hidden>
   <header><button class="yuv geri" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><h2>Nasıl oynanır</h2></header>
-  <div class="uc"><div class="kart"><h3>Banka çalışanı</h3><p>Sarı ünlemli noktalara git, görevini yap. Baygın birini görürsen Bildir'e bas. Bütün görevler bitince ya da hainler uzaklaştırılınca çalışanlar kazanır.</p></div><div class="kart kr"><h3>Hain</h3><p>Yalnız kalan çalışanı bayılt, gizli geçitlerden kaç, sabotaj yap. Görevlerin yanında durup çalışıyormuş gibi görün. Sayınız çalışanlara eşitlenince kazanırsınız.</p></div><div class="kart"><h3>Toplantı</h3><p>Kim neredeydi, kim yalan söylüyor? Konuşun, sonra oy verin. En çok oyu alan görevden uzaklaştırılır. Eşitlikte kimse gitmez. Elenenler görevlerine hayalet olarak devam eder.</p></div></div>
-  <p class="et">Bilgisayarda: yön tuşları ya da WASD, E kullan, R bildir, Q bayılt, F geçit, M harita.</p>
+  <div class="uc"><div class="kart"><h3>Banka çalışanı</h3><p>Sarı ünlemli noktalara git, görevini yap. Yerde ölü birini görürsen Bildir'e bas. Bütün görevler bitince ya da hainler uzaklaştırılınca çalışanlar kazanır.</p></div><div class="kart kr"><h3>Hain</h3><p>Yalnız kalan çalışanı öldür, gizli geçitlerden kaç, sabotaj yap. Görevlerin yanında durup çalışıyormuş gibi görün. Sayınız çalışanlara eşitlenince kazanırsınız.</p></div><div class="kart"><h3>Toplantı</h3><p>Kim neredeydi, kim yalan söylüyor? Konuşun, sonra oy verin. En çok oyu alan görevden uzaklaştırılır. Eşitlikte kimse gitmez. Elenenler görevlerine hayalet olarak devam eder.</p></div></div>
+  <p class="et">Bilgisayarda: yön tuşları ya da WASD, E kullan, R bildir, Q öldür, F geçit, M harita.</p>
 </section>
 
 <section id="pen" class="ort" hidden><div class="kutu"><header><h2></h2><em></em><button class="yuv" id="penK" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div id="penI"></div><div id="penM" role="status"></div></div></section>
@@ -68,6 +68,6 @@
 
 <section id="perde" class="ekr" hidden><h1></h1><p></p><div class="sira"></div></section>
 
-<script src="js/karakter.js?v=5"></script><script src="js/harita.js?v=5"></script><script src="js/motor.js?v=5"></script><script src="js/cizim.js?v=5"></script><script src="js/ses.js?v=5"></script><script src="js/gorev.js?v=5"></script><script src="js/gorev2.js?v=5"></script><script src="js/ag.js?v=5"></script><script src="js/oyun.js?v=5"></script>
+<script src="js/karakter.js?v=6"></script><script src="js/harita.js?v=6"></script><script src="js/motor.js?v=6"></script><script src="js/cizim.js?v=6"></script><script src="js/ses.js?v=6"></script><script src="js/gorev.js?v=6"></script><script src="js/gorev2.js?v=6"></script><script src="js/ag.js?v=6"></script><script src="js/oyun.js?v=6"></script>
 </body>
 </html>

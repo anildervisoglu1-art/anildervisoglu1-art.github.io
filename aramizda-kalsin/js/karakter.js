@@ -219,11 +219,10 @@ function drawMan(c,def,x,y,o={}){
   const up=o.up&&!o.ghost; c.drawImage(kucuk(up?backSuit(def):suitSprite(def),60*s),-30,-50-bob*.5,60,48);
   c.translate(1,-65-bob); c.rotate(ph*.04); c.drawImage(kucuk(up?backHead(def):headSprite(def,o.ex||'n'),74*s),-37,-38,74,74); c.restore();
 }
-/* Baygın: yerde yatar, başında yıldızlar döner */
+/* Ölen kişi: yerde yatar */
 function drawBody(c,def,x,y,t){
   c.save(); c.translate(x,y); c.fillStyle='#0a051466'; c.beginPath(); c.ellipse(4,0,44,11,0,0,7); c.fill();
   c.save(); c.translate(16,-14); c.rotate(1.45); c.drawImage(suitSprite(def),-27,-30,54,43); const f=shoeSprite(); c.drawImage(f,-16,6,20,15); c.drawImage(f,2,6,20,15); c.restore();
   c.save(); c.translate(-24,-20); c.rotate(-1.25); c.drawImage(headSprite(def,'s'),-32,-32,64,64); c.restore();
-  for(let i=0;i<3;i++){ const a=t*3+i*2.1,sx=-26+Math.cos(a)*26,sy=-54+Math.sin(a)*7; c.fillStyle='#ffd447'; c.strokeStyle=INK; c.lineWidth=2; c.beginPath(); for(let k=0;k<10;k++){ const r=k%2?3:7,q=k*.628+a; c.lineTo(sx+Math.cos(q)*r,sy+Math.sin(q)*r); } c.closePath(); c.fill(); c.stroke(); }
   c.restore();
 }
