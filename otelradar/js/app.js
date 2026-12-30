@@ -842,8 +842,12 @@ const A = {
   region: (d) => goRegion(AREAS[d.i]), prov: (d) => goProvince(d.n), sug: (d) => goPlace(d.id, d.n), 'sug-more': () => suggest($('#q').value, true), 'sug-hotel': (d) => { closeSheet(); go(`otel/${d.id}`); },
   recent: (d) => { const r = S.recents[d.i], g = AREAS.find((x) => x.name === r.region); if (r.ilce) goDistrict(r.il, r.ilce); else if (r.il) goProvince(r.il); else if (g) goRegion(g); else if (r.place) goPlace(r.place, r.label); },
   'clear-recents': () => { S.recents = []; store.set('recents', []); renderHome(); },
-  photo: (_d, el) => loadPhoto(el.closest('.ph')), fav: (d) => favSheet(d.id), cmp: (d) => toggleCompare(d.id),
-  'in-list': (d, el) => { const l = S.lists.find((x) => x.id === d.list); l.ids = l.ids.includes(d.id) ? l.ids.filter((x) => x !== d.id) : [...l.ids, d.id]; saveLists(); syncButtons(); const on = l.ids.includes(d.id), box = $('.box', el); el.setAttribute('aria-pressed', on); box.classList.toggle('on', on); box.innerHTML = on ? ic('check') : ''; if (route() === 'favoriler') renderFavs(); },
+  photo: (_d, el) => loadPhoto(el.closest('.ph')), fav: (d) => {
+    // İlk dokunuş hemen kaydeder (en son kullanılan listeye). Kayıtlı otelde kalp, liste seçme ekranını açar.
+    const l = S.lists.find((x) => x.id === store.get('favList', '')) ?? S.lists[0]; if (isFav(d.id) || !l) return favSheet(d.id);
+    l.ids = [...l.ids, d.id]; saveLists(); syncButtons(); toast(`"${l.name}" listesine kaydedildi. Değiştirmek için kalbe yeniden dokun.`);
+  }, cmp: (d) => toggleCompare(d.id),
+  'in-list': (d, el) => { const l = S.lists.find((x) => x.id === d.list); l.ids = l.ids.includes(d.id) ? l.ids.filter((x) => x !== d.id) : [...l.ids, d.id]; saveLists(); syncButtons(); const on = l.ids.includes(d.id); if (on) store.set('favList', l.id); const box = $('.box', el); el.setAttribute('aria-pressed', on); box.classList.toggle('on', on); box.innerHTML = on ? ic('check') : ''; if (route() === 'favoriler') renderFavs(); },
   'fav-retry': () => renderFavs(),
   list: (d) => { S.listId = d.id; renderFavs(); }, 'new-list': () => nameSheet('Yeni liste', 'new-list'), 'ren-list': () => nameSheet('Listenin adı', 'ren-list', S.lists.find((l) => l.id === S.listId).name),
   'del-list': () => { const l = S.lists.find((x) => x.id === S.listId); openSheet('Listeyi sil', `<p>"${esc(l.name)}" listesi ve içindeki ${l.ids.length} kayıt silinecek.</p>`, '<button class="btn ghost" data-act="close">Vazgeç</button><button class="btn grow danger" data-act="del-ok">Listeyi sil</button>'); },
