@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Aramızda Kalsın</title>
+<meta name="claude:search" content="Aramızda Kalsın, bir banka şubesinde geçen sosyal çıkarım oyunu (Among Us tarzı). Banka çalışanları görevlerini bitirir, aralarındaki hainler çalışanları bayıltır ve sabotaj yapar. Botlarla ya da odaya kodla girerek arkadaşlarla oynanır. Yukarıdan bakılan renkli iki harita, 38 bankacılık mini oyunu, toplantı ve oylama vardır.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07343a">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Aramızda Kalsın">
+<link rel="manifest" href="oyun.webmanifest"><link rel="icon" type="image/png" href="ikon.png"><link rel="apple-touch-icon" href="ikon.png">
+<meta property="og:title" content="Aramızda Kalsın"><meta property="og:description" content="Şubede bir hain var. Belki de sensin. Odaya gir, görevini yap, haini bul."><meta property="og:image" content="https://anildervisoglu1-art.github.io/aramizda-kalsin/kapak.jpg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700;1,800&display=swap">
+<link rel="stylesheet" href="css/stil.css?v=2">
+</head>
+<body>
+<canvas id="cv" aria-label="Oyun alanı"></canvas>
+<div id="alarm" hidden></div>
+
+<div id="hud" hidden>
+  <div id="ust"><button class="yuv" id="bList" aria-label="Görev listesi" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="M4 6h2M9 6h11M4 12h2M9 12h11M4 18h2M9 18h11"/></svg></button><div id="cubuk"><i></i><span>Ortak görev ilerlemesi</span></div><button class="yuv" id="bMap" aria-label="Harita"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></button><button class="yuv" id="bAyar" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div>
+  <div id="liste"></div>
+  <div id="sabU" role="status"></div>
+  <div id="yer"></div>
+  <div id="joyA"><div id="joy"><i></i></div></div>
+  <div id="kanal"></div>
+  <div id="tus">
+    <button class="tus" id="kSab"><svg viewBox="0 0 24 24"><path d="M13 2L5 14h6l-1 8 9-13h-6z"/></svg><span>Sabotaj</span></button>
+    <button class="tus" id="kGec"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM7 9h10M7 12h10M7 15h10"/></svg><span>Geçit</span></button>
+    <button class="tus kir" id="kBay"><svg viewBox="0 0 24 24"><path d="M9 4h6l-2 3c5 2 7 6 7 9 0 3-3 5-8 5s-8-2-8-5c0-3 2-7 7-9z"/></svg><span>Bayılt</span><b></b></button>
+    <button class="tus" id="kRap"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l7 5V5L8 10zM18 9c1.5 2 1.5 4 0 6"/></svg><span>Bildir</span></button>
+    <button class="tus ana" id="kKul"><svg viewBox="0 0 24 24"><path d="M8 11V5a2 2 0 014 0v5l5 1c2 .4 3 2 2.5 4L18 21H9l-5-7c-1-2 1-3 2.5-2z"/></svg><span>Kullan</span></button>
+  </div>
+  <div id="ileti" role="status"></div>
+</div>
+
+<section id="ev" class="ekr">
+  <div class="baslik"><h1>Aramızda Kalsın</h1><p>Şubede bir hain var. Belki de sensin.</p></div>
+  <nav><button class="d ana" id="eOyna">Botlarla oyna</button><button class="d" id="eArk">Arkadaşlarla oyna</button><div class="sira"><button class="d sade" id="eNasil">Nasıl oynanır</button><button class="d sade" id="eSes">Ses açık</button></div></nav>
+</section>
+
+<section id="kur" class="ekr dolu" hidden>
+  <header><button class="yuv geri" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><h2 id="kurB">Oyunu kur</h2><strong id="kod" hidden></strong><button class="d" id="davet" hidden>Davet et</button></header>
+  <div class="iki"><div><label for="adim">Kullanıcı adın</label><input id="adim" maxlength="12" autocomplete="off" spellcheck="false"><p class="et">Karakterin</p><div id="kadro"></div></div>
+  <div id="ayarlar"></div></div>
+  <footer><p id="kurM"></p><button class="d ana" id="kurB1">Başlat</button></footer>
+</section>
+
+<section id="ark" class="ekr dolu" hidden>
+  <header><button class="yuv geri" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><h2>Arkadaşlarla oyna</h2></header>
+  <div class="iki" id="arkI"><div class="kart"><h3>Oda kur</h3><p>Sana tek rakamlık bir kod verilir. Arkadaşların kodla ya da davet linkiyle girer, boş yerleri botlar doldurur.</p><button class="d ana" id="oKur">Oda kur</button></div><div class="kart"><h3>Odaya gir</h3><p>Arkadaşının söylediği rakama dokun.</p><div id="oRak"></div></div></div>
+  <div class="kart" id="arkC" hidden><h3>Oyunun kendi sayfasında oynanır</h3><p>Üyelik istemez. Hepiniz bu linki açın, biriniz oda kursun:</p><a id="oLink" target="_blank" rel="noopener"></a><button class="d ana" id="oKop">Linki kopyala</button></div>
+  <p id="oM" role="status"></p>
+</section>
+
+<section id="nasil" class="ekr dolu" hidden>
+  <header><button class="yuv geri" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><h2>Nasıl oynanır</h2></header>
+  <div class="uc"><div class="kart"><h3>Banka çalışanı</h3><p>Sarı ünlemli noktalara git, görevini yap. Baygın birini görürsen Bildir'e bas. Bütün görevler bitince ya da hainler uzaklaştırılınca çalışanlar kazanır.</p></div><div class="kart kr"><h3>Hain</h3><p>Yalnız kalan çalışanı bayılt, gizli geçitlerden kaç, sabotaj yap. Görevlerin yanında durup çalışıyormuş gibi görün. Sayınız çalışanlara eşitlenince kazanırsınız.</p></div><div class="kart"><h3>Toplantı</h3><p>Kim neredeydi, kim yalan söylüyor? Konuşun, sonra oy verin. En çok oyu alan görevden uzaklaştırılır. Eşitlikte kimse gitmez. Elenenler görevlerine hayalet olarak devam eder.</p></div></div>
+  <p class="et">Bilgisayarda: yön tuşları ya da WASD, E kullan, R bildir, Q bayılt, F geçit, M harita.</p>
+</section>
+
+<section id="pen" class="ort" hidden><div class="kutu"><header><h2></h2><em></em><button class="yuv" id="penK" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div id="penI"></div><div id="penM" role="status"></div></div></section>
+
+<section id="top" class="ekr dolu" hidden>
+  <header><h2></h2><p id="tAlt"></p><b id="tSure"></b></header>
+  <div class="tp"><div id="tK"></div><div id="tS"><div id="tC" aria-live="polite"></div><div id="tH"></div><form id="tF"><input id="tY" maxlength="120" placeholder="Bir şey yaz" autocomplete="off" aria-label="Mesaj"><button class="d">Gönder</button></form></div></div>
+  <footer><button class="d sade" id="tHaz">Oylamaya geç</button><button class="d sade" id="tPas">Çekimser kal</button><button class="d ana" id="tOy" disabled>Oy ver</button></footer>
+</section>
+
+<section id="perde" class="ekr" hidden><h1></h1><p></p><div class="sira"></div></section>
+
+<script src="js/karakter.js?v=2"></script><script src="js/harita.js?v=2"></script><script src="js/motor.js?v=2"></script><script src="js/cizim.js?v=2"></script><script src="js/ses.js?v=2"></script><script src="js/gorev.js?v=2"></script><script src="js/gorev2.js?v=2"></script><script src="js/ag.js?v=2"></script><script src="js/oyun.js?v=2"></script>
+</body>
+</html>
