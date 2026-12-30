@@ -12,8 +12,8 @@ let ilT; function ileti(t,ms=1900){ const e=$('#ileti'); e.textContent=t; e.clas
 
 /* ---------- Boyut ---------- */
 // Netlik yüksek başlar; telefon yetişemezse kademe kademe düşer, düşürmek işe yaramazsa geri döner
-const HIZ={tavan:2.5,top:0,n:0,son:0,once:0,kilit:false}; function hizOlc(dt){ if(HIZ.kilit||document.hidden||dt>.09||!G.v||G.v.f!=='play'||G.pen) return; HIZ.top+=dt; if(++HIZ.n<100) return; const o=HIZ.top/HIZ.n*1000; HIZ.top=HIZ.n=0; if(HIZ.son&&o>HIZ.son*.93){ HIZ.tavan=HIZ.once; HIZ.kilit=true; boyut(); return; } HIZ.son=0; if(o>20&&DPR>1.3){ HIZ.son=o; HIZ.once=HIZ.tavan; HIZ.tavan=DPR>2?2:DPR>1.6?1.6:1.3; boyut(); } }
-function boyut(){ VW=innerWidth; VH=innerHeight; DPR=Math.min(HIZ.tavan,devicePixelRatio||1); cv.width=VW*DPR; cv.height=VH*DPR; fog.width=Math.ceil(VW/3); fog.height=Math.ceil(VH/3); Z=VW>VH?Math.max(VH/560,VW/1250):Math.max(VW/470,VH/980); G.pen&&G.pen.olc&&G.pen.olc(); }
+const HIZ={tavan:2,top:0,n:0,son:0,once:0,kilit:false}; function hizOlc(dt){ if(HIZ.kilit||document.hidden||dt>.09||!G.v||G.v.f!=='play'||G.pen) return; HIZ.top+=dt; if(++HIZ.n<100) return; const o=HIZ.top/HIZ.n*1000; HIZ.top=HIZ.n=0; if(HIZ.son&&o>HIZ.son*.93){ HIZ.tavan=HIZ.once; HIZ.kilit=true; boyut(); return; } HIZ.son=0; if(o>20&&DPR>1.3){ HIZ.son=o; HIZ.once=HIZ.tavan; HIZ.tavan=DPR>2?2:DPR>1.6?1.6:1.3; boyut(); } }
+function boyut(){ VW=innerWidth; VH=innerHeight; DPR=Math.min(HIZ.tavan,devicePixelRatio||1); cv.width=VW*DPR; cv.height=VH*DPR; fog.width=Math.ceil(VW/3); fog.height=Math.ceil(VH/3); Z=VW>VH?Math.max(VH/560,VW/1250):Math.max(VW/470,VH/980); Z=Math.max(1,Math.round(Z*DPR*100))/100/DPR; haritaOlcek(Math.round(Z*DPR*100)/100); G.pen&&G.pen.olc&&G.pen.olc(); }
 addEventListener('resize',boyut); boyut();
 
 /* ---------- Kontroller ---------- */
@@ -144,7 +144,7 @@ function dunya(c,m,x0,y0,w,h,bak){ const v=G.v||G.vA; haritaCiz(c,m,x0,y0,w,h);
   K.forEach(q=>{ if(!q.p.a&&!bak) return; if(!gor(q)) return; const r=G.R[q.i]||{},ben=q.i===G.me&&bak; L.push({y:q.y,f:()=>{ const def=PLAYERS[v.nm[q.i][0]]; if(q.p.s){ c.save(); c.globalAlpha=.5+Math.sin(G.t*8)*.2; c.fillStyle='#4fe0c0'; c.beginPath(); c.ellipse(q.x,q.y,38,14,0,0,7); c.fill(); const yy=q.y-50+Math.sin(G.t*4)*48; c.fillRect(q.x-32,yy,64,5); c.restore(); }
     drawMan(c,def,q.x,q.y,{dir:ben?G.L.dir:q.p.d,mv:(ben?G.L.mv:q.p.m)?(ben?G.L.yur:r.yur||1):0,up:ben?G.L.up&&G.L.mv:r.up,ghost:!q.p.a,t:G.t}); if(bak) adYaz(c,v.nm[q.i][1],q.x,q.y-112,16,q.p.r&&v.imp?'#ff8a74':'#fff'); }}); });
   L.sort((a,b)=>a.y-b.y).forEach(q=>q.f()); }
-function sahneCiz(){ const v=G.v,m=buildMap(v.map),L=G.L,ben=v.ps[G.me],sar=v.sab; const vw=VW/Z,vh=VH/Z; const cx=L.x,cy=L.y-34,k=Z*DPR,x0=Math.round((cx-vw/2)*k)/k,y0=Math.round((cy-vh/2)*k)/k; OLC.k=k; C.setTransform(1,0,0,1,0,0); C.fillStyle='#4f9d63'; C.fillRect(0,0,cv.width,cv.height); C.setTransform(k,0,0,k,-x0*k,-y0*k);
+function sahneCiz(){ const v=G.v,m=buildMap(v.map),L=G.L,ben=v.ps[G.me],sar=v.sab; const vw=VW/Z,vh=VH/Z; const cx=L.x,cy=L.y-34,k=Z*DPR,x0=Math.round((cx-vw/2)*k)/k,y0=Math.round((cy-vh/2)*k)/k; OLC.k=k; C.setTransform(1,0,0,1,0,0); if(x0<0||y0<0||x0+vw>m.W*T||y0+vh>m.H*T){ C.fillStyle='#4f9d63'; C.fillRect(0,0,cv.width,cv.height); } C.setTransform(k,0,0,k,-Math.round(x0*k),-Math.round(y0*k));
   dunya(C,m,x0,y0,vw,vh,true);
   // görev işaretleri: yakındaki nokta halkayla, uzaktaki okla
   const hedef=[]; const kes=sar&&sar.k==='iletisim'; if(!v.imp&&!kes) v.tasks.forEach(t=>{ if(!t.ok) hedef.push([m.st[t.n],'#ffd447']); }); if(sar&&ben.a) m.st.forEach(s=>{ if(s.i.startsWith('!'+sar.k)&&!(sar.k==='siber'&&sar.ok[+s.i.slice(-1)])) hedef.push([s,'#ff4a34']); });

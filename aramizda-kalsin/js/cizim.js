@@ -42,9 +42,10 @@ const ITEM={
   zirhli(c,w,h){ c.fillStyle='#0a051444'; c.beginPath(); c.roundRect(6,8,w-6,h-6,10); c.fill(); for(const [a,b] of [[2,24],[w-12,24],[2,h-46],[w-12,h-46]]){ c.fillStyle=INK; c.fillRect(a,b,10,26); } bx(c,6,38,w-12,h-40,30,'#3f5f56','#2a433c',7); bx(c,12,4,w-24,40,12,'#4f7468','#22343f',9); c.fillStyle='#ffd447'; c.fillRect(8,84,w-16,8); txt(c,'NAKİT',w/2,64,22,'#fff'); dot(c,w/2,112,13,'#ffd447',2.5); txt(c,'₺',w/2,113,18,INK); c.fillStyle='#17261f'; c.fillRect(24,h-27,w-48,22); }
 };
 // Harita 400 birimlik parçalar halinde, iki kat keskin hazırlanır; tek dev resim telefonları zorluyordu
-const PB=400,PK=2; let parcaCv=[];
-function parca(m,i,j,yalniz){ const id=i+','+j; if(!m.pr) m.pr=new Map(); let q=m.pr.get(id); if(q||yalniz) return q; const cv=document.createElement('canvas'); cv.width=cv.height=(PB+2)*PK; const c=cv.getContext('2d',{alpha:false}); c.scale(PK,PK); c.translate(-i*PB,-j*PB); c.beginPath(); c.rect(i*PB,j*PB,PB+2,PB+2); c.clip(); mapPaint(c,m,i*PB,j*PB); m.pr.set(id,cv); return cv; }
-function haritaCiz(c,m,x,y,w,h){ const I=Math.ceil(m.W*T/PB),J=Math.ceil(m.H*T/PB); for(let j=Math.max(0,y/PB|0);j<Math.min(J,(y+h)/PB);j++) for(let i=Math.max(0,x/PB|0);i<Math.min(I,(x+w)/PB);i++) c.drawImage(parca(m,i,j),i*PB,j*PB,PB+2,PB+2); }
+const PB=400; let PK=2; // PK: ekran ölçeği; parçalar ekrana bire bir oturur, karede ölçekleme yapılmaz
+function haritaOlcek(k){ if(k===PK) return; PK=k; MAPS.forEach((_,i)=>{ buildMap(i).pr=null; }); }
+function parca(m,i,j,yalniz){ const id=i+','+j; if(!m.pr) m.pr=new Map(); let q=m.pr.get(id); if(q||yalniz) return q; const cv=document.createElement('canvas'); cv.width=cv.height=Math.ceil((PB+2)*PK); const c=cv.getContext('2d',{alpha:false}); c.scale(PK,PK); c.translate(-i*PB,-j*PB); c.beginPath(); c.rect(i*PB,j*PB,PB+2,PB+2); c.clip(); mapPaint(c,m,i*PB,j*PB); m.pr.set(id,cv); return cv; }
+function haritaCiz(c,m,x,y,w,h){ const I=Math.ceil(m.W*T/PB),J=Math.ceil(m.H*T/PB); for(let j=Math.max(0,y/PB|0);j<Math.min(J,(y+h)/PB);j++) for(let i=Math.max(0,x/PB|0);i<Math.min(I,(x+w)/PB);i++) { const q=parca(m,i,j); c.drawImage(q,i*PB,j*PB,q.width/PK,q.height/PK); } }
 // Boş karelerde sıradaki en yakın parçayı hazırla; bittiyse false
 function haritaHazir(m,x,y){ const I=Math.ceil(m.W*T/PB),J=Math.ceil(m.H*T/PB); if(m.pr&&m.pr.size>=I*J) return false; let b=null,d=1e9; for(let j=0;j<J;j++) for(let i=0;i<I;i++) if(!parca(m,i,j,1)){ const q=Math.hypot((i+.5)*PB-x,(j+.5)*PB-y); if(q<d){ d=q; b=[i,j]; } } parca(m,...b); return true; }
 function mapPaint(c,m,bx0,by0){ const {W,H}=m,uz=(x,y,w=1,h=1)=>(x+w)*T<bx0-60||x*T>bx0+PB+60||(y+h)*T<by0-60||y*T>by0+PB+60; const r=srnd(7),at=(x,y)=>x<0||y<0||x>=W||y>=H?1:m.g[y*W+x],isF=(x,y)=>at(x,y)!==1;
