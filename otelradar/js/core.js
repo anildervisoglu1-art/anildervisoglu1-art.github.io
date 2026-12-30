@@ -252,3 +252,16 @@ export function parking(options, reviews) {
 }
 // Yalnızca adında açıkça yetişkin oteli yazan oteller. "+16", "Adults Only" gibi.
 export const adultOnly = (name) => /adults? ?(only|friendly|hotel)|only adults|\byetiskin|(^|[\s(-])\+ ?1[2-8]\b|\b1[2-8] ?\+/.test(fold(name));
+
+// Başka cihazdan yapıştırılan taşıma kodu: yalnızca beklenen biçimdeki veri alınır.
+export function readMove(x) {
+  const id = (v) => typeof v === 'string' && /^[\w-]{10,300}$/.test(v), arr = (v) => (Array.isArray(v) ? v : []), str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+  const ent = (v, f) => Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).filter(([k]) => id(k)).map(([k, y]) => [k, f(y)]).filter(([, y]) => y));
+  const mark = (y) => (['good', 'bad'].includes(y) ? y : null);
+  return {
+    lists: arr(x?.lists).filter((l) => str(l?.name, 40)).map((l) => ({ name: str(l.name, 40), ids: arr(l.ids).filter(id) })), compare: arr(x?.compare).filter(id),
+    recents: arr(x?.recents).filter((q) => str(q?.label, 80)).map((q) => Object.fromEntries(Object.entries(q).filter(([, v]) => typeof v === 'string'))),
+    questions: arr(x?.questions).map((q) => str(q, 80)).filter(Boolean), park: ent(x?.park, mark), kid: ent(x?.kid, mark),
+    ask: ent(x?.ask, (y) => (y && typeof y === 'object' ? { a: Object.fromEntries(Object.entries(y.a ?? {}).filter(([, v]) => v === 0 || v === 1)), note: str(y.note, 500) } : null)),
+  };
+}

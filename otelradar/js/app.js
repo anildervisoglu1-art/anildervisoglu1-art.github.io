@@ -34,6 +34,7 @@ const I = {
   share: '<path d="M12 15V3.500M8 7l4-3.500L16 7M6 11H5v9.500h14V11h-1"/>',
   baby: '<circle cx="12" cy="12.500" r="8"/><path d="M12 4.500c-1.800 1.600-.4 3.700 1.300 3M9 12v.6M15 12v.6M9.300 15.400c1.500 1.700 3.900 1.700 5.400 0"/>',
   sort: '<path d="M7 4.500v15M3.500 16 7 19.500l3.500-3.500M17 19.500v-15M13.500 8 17 4.500 20.500 8"/>',
+  install: '<path d="M12 4v11M8 11l4 4 4-4M5 20h14"/>',
   down: '<path d="m6 9.500 6 6 6-6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
   clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>', info: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 7.800v.2"/>',
@@ -355,7 +356,7 @@ const POPULAR = ['Antalya', 'Side', 'Alanya', 'Bodrum', 'Çeşme', 'Fethiye'];
 function renderHome() {
   $('#v-home').innerHTML = `<div class="home">
     <header class="hero"><svg class="rings" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="60"/><circle cx="200" cy="200" r="110"/><circle cx="200" cy="200" r="160"/><circle cx="200" cy="200" r="199"/></svg>
-      <div class="brand"><span>OtelRadar</span><button class="round plain" data-act="about" aria-label="Uygulama hakkında ve kota">${ic('info')}</button></div>
+      <div class="brand"><span>OtelRadar</span>${standalone() ? '' : `<button class="kur" data-act="install">${ic('install')}Yükle</button>`}<button class="round plain" data-act="about" aria-label="Uygulama hakkında ve kota">${ic('info')}</button></div>
       <h1>Nereye gitmek istiyorsun?</h1>
       <button class="searchbar" data-act="search">${ic('search')}<span>Yer veya otel adı yaz</span></button>
       <button class="btn wide near" data-act="near">${ic('locate')}Yakınımdaki oteller</button>
@@ -774,23 +775,54 @@ function drawFilters() {
 const whySheet = () => openSheet('Önerilen sıralama', `<p>Az oyla alınan yüksek puan yanıltabilir. Bu yüzden her otele, sıralama sırasında <b>${C.PRIOR_WEIGHT} adet ${C.fmtRating(C.PRIOR_MEAN)}</b> puanlık sanal oy eklenmiş gibi hesap yapılır (Bayes ortalaması).</p><p>Çok değerlendirilen otelde bu ek oyların etkisi kaybolur, az değerlendirilen otel ise ortalamaya yaklaşır. Örneğin 20 değerlendirmeli 4,9'luk bir otel, 10.000 değerlendirmeli 4,8'lik otelin önüne geçemez.</p><p><b>Yorum etiketi</b> otelin kalitesini değil, puanın kaç kişiye dayandığını söyler. 100'den az değerlendirme: Az yorum. 100 ile 999 arası: Yeterli yorum. 1.000 ve üstü: Çok yorum.</p><p>Kartta gördüğün puan her zaman Google'ın kendi puanıdır, değiştirilmez. Bu sıralama OtelRadar'a aittir, Google'ın değerlendirmesi değildir.</p>`, '<button class="btn wide" data-act="close">Anladım</button>');
 const limitSheet = () => openSheet('Sonuç sınırı', limits(S.search));
 function keySheet() {
-  openSheet('Google anahtarını ekle', `<ol class="steps"><li><a href="https://developers.google.com/maps/billing-and-pricing/demo-key-setup" target="_blank" rel="noopener"><b>Google sayfasını aç</b></a> ve <b>Get a Demo Key</b> düğmesine dokun. Kart istemez.</li><li>Verilen anahtarı kopyala, buraya yapıştır.</li></ol>
-    <form data-form="key"><div class="inline"><input name="k" required autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="AIza ile başlayan anahtar" aria-label="Google anahtarı"><button class="btn">Bağlan</button></div>
+  openSheet('Google anahtarını ekle', `${standalone() && !store.get('key', '') ? '<p><b>Safari\'de "Bilgilerimi kopyala" dediysen</b> aşağıya yapıştırıp Bağlan\'a dokun. Demediysen:</p>' : ''}<ol class="steps"><li><a href="https://developers.google.com/maps/billing-and-pricing/demo-key-setup" target="_blank" rel="noopener"><b>Google sayfasını aç</b></a> ve <b>Get a Demo Key</b> düğmesine dokun. Kart istemez.</li><li>Verilen anahtarı kopyala, buraya yapıştır.</li></ol>
+    <form data-form="key"><div class="inline"><input name="k" required autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${standalone() ? 'Anahtar veya kopyaladığın kod' : 'AIza ile başlayan anahtar'}" aria-label="Google anahtarı"><button class="btn">Bağlan</button></div>
     <label class="own"><span>Kartsız deneme anahtarı<br><small>Faturalı anahtar kullanıyorsan işareti kaldır</small></span><input name="d" type="checkbox" ${store.get('demo', true) ? 'checked' : ''}></label><p class="warn" id="key-e" role="alert"></p></form>
     <p class="fine">Anahtar yalnızca bu cihazda saklanır ve yalnızca Google'a gönderilir. Deneme anahtarı günde 100 istek verir, fotoğraf ve yorum içermez.</p>${store.get('key', '') ? '<button class="link" data-act="key-del">Kayıtlı anahtarı sil</button>' : ''}`);
 }
 async function saveKey(f) {
-  const k = String(new FormData(f).get('k')).trim(), out = $('#key-e'), b = $('button', f);
+  let k = String(new FormData(f).get('k')).trim(); const out = $('#key-e'), b = $('button', f), moved = k.startsWith('OTELRADAR1.') ? unpackAll(k) : null;
+  if (k.startsWith('OTELRADAR1.')) { if (!moved || typeof moved.key !== 'string') { out.textContent = 'Kod eksik kopyalanmış. Safari\'de yeniden kopyala.'; return; } k = moved.key; }
   if (!/^[\w-]{20,200}$/.test(k)) { out.textContent = 'Bu bir anahtara benzemiyor. Baştan sona kopyaladığından emin ol.'; return; }
   b.disabled = true; out.textContent = '';
   try { // yalnızca kimlik istenir, bu deneme ücretsizdir
     const r = await fetch('https://places.googleapis.com/v1/places:searchText', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': k, 'X-Goog-FieldMask': 'places.id' }, body: JSON.stringify({ textQuery: 'otel Belek', pageSize: 1 }) });
     if (!r.ok) { out.textContent = r.status === 429 ? quotaText() : r.status === 403 ? 'Google anahtarı tanıdı ama izin vermedi. "Places API (New)" açık olmalı.' : 'Google bu anahtarı kabul etmedi. Yeniden kopyalayıp yapıştır.'; b.disabled = false; return; }
-    store.set('demo', f.elements.d.checked); store.set('key', k);
+    store.set('demo', moved ? moved.demo !== false : f.elements.d.checked); store.set('key', k);
+    if (moved) { mergeAll(moved); location.reload(); return; }
     if (M) { location.reload(); return; }
     closeSheet(); toast('Google bağlantısı kuruldu.');
     await start(); if (S.search?.error) retry();
   } catch { out.textContent = 'Google\'a ulaşılamadı. Bağlantını kontrol et.'; b.disabled = false; }
+}
+/* ---------- uygulama olarak yükleme ---------- */
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const MAC_SAFARI = !IOS && /Macintosh/.test(navigator.userAgent) && /Version\/.*Safari/.test(navigator.userAgent);
+let installEv = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEv = e; });
+window.addEventListener('appinstalled', () => { installEv = null; closeSheet(); toast('OtelRadar yüklendi.'); });
+// iPhone ve Safari, yüklenen uygulamanın kayıtlarını tarayıcıdan ayrı tutar. Taşıma kodu yalnızca panoya yazılır, hiçbir yere gönderilmez.
+const MOVE = ['key', 'demo', 'lists', 'favList', 'compare', 'recents', 'ask', 'questions', 'park', 'kid', 'weights'];
+const packAll = () => `OTELRADAR1.${btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(Object.fromEntries(MOVE.map((k) => [k, store.get(k, null)]).filter(([, v]) => v != null))))))}`;
+function unpackAll(t) { try { return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g, '').slice(11)), (c) => c.charCodeAt(0)))); } catch { return null; } }
+function mergeAll(x) {
+  const d = C.readMove(x), own = store.get('lists', null) ?? defLists();
+  for (const l of d.lists) { const o = own.find((y) => y.name === l.name); if (o) o.ids = [...new Set([...o.ids, ...l.ids])]; else own.push({ id: `l${Date.now()}${own.length}`, name: l.name, ids: l.ids }); }
+  store.set('lists', own); store.set('compare', [...new Set([...S.compare, ...d.compare])].slice(0, 5));
+  store.set('recents', [...S.recents, ...d.recents.filter((r) => !S.recents.some((y) => y.label === r.label))].slice(0, 8));
+  store.set('questions', [...new Set([...store.get('questions', []), ...d.questions])]);
+  for (const k of ['ask', 'park', 'kid']) store.set(k, { ...d[k], ...store.get(k, {}) });
+}
+function installSheet() {
+  const step = (a) => `<ol class="steps">${a.map((x) => `<li>${x}</li>`).join('')}</ol>`, code = (IOS || MAC_SAFARI) && store.get('key', '');
+  const copy = code ? '<button class="btn wide" data-act="copy-move">Bilgilerimi kopyala</button><p class="fine">Anahtarın, favorilerin ve notların kopyalanır. İçinde anahtarın var, kimseye gönderme.</p>' : '';
+  const paste = code ? ['Yeni simgeden aç, <b>Google bağlantısı bekleniyor</b> satırına dokun, kopyaladığını yapıştır.'] : [];
+  const body = IOS ? `${copy}${step([`Safari'de <b>Paylaş</b> ${ic('share')} düğmesine dokun. Görünmüyorsa önce <b>•••</b> düğmesine dokun.`, '<b>Ana Ekrana Ekle</b> seç, sonra <b>Ekle</b> de.', ...paste])}`
+    : MAC_SAFARI ? `${copy}${step(['Üst menüden <b>Dosya</b>, sonra <b>Dock\'a Ekle</b> seç.', ...paste])}`
+      : installEv ? '<p>Masaüstüne simgesi gelir, kendi penceresinde açılır. Anahtarın ve favorilerin aynen kalır.</p><button class="btn wide" data-act="install-go">Yükle</button>'
+        : step(['Sayfayı <b>Chrome</b> veya <b>Edge</b> ile aç.', 'Tarayıcının menüsünden <b>Uygulamayı yükle</b> ya da <b>Ana ekrana ekle</b> seç.']);
+  openSheet('Uygulama olarak yükle', `${body}<p class="fine">Güncellemeler kendiliğinden gelir, yeniden yüklemen gerekmez.</p>`); sheet.classList.add('low');
 }
 function setupSheet() {
   if (device) return keySheet();
@@ -807,7 +839,7 @@ async function aboutSheet() {
   openSheet('Kota ve veri', '<div class="skel"></div>');
   let u = ''; try { const d = await api('usage'); u = device && S.cfg?.demo ? `<p class="use"><b>Bugün bu cihazdan ${today()} istek gönderildi.</b> Ücretsiz deneme anahtarının günlük hakkı yaklaşık 100 istektir.</p><p class="fine">Bir bölge araması en çok 3, bir otel sayfası 1 istek harcar. ${renewText()}</p>` : `<table class="use"><thead><tr><th>Bu ay</th><th>Kullanım</th><th>Sınır</th></tr></thead><tbody>${d.items.map((i) => `<tr><th scope="row">${i.label}</th><td>${C.fmtCount(i.used)}</td><td>${C.fmtCount(i.cap)}</td></tr>`).join('')}</tbody></table><p class="fine">${device ? 'Yalnızca bu cihazdaki kullanım sayılır.' : 'Sayaç sunucu yeniden kurulursa sıfırlanabilir.'} Kesin rakam Google Cloud'dadır.</p>`; } catch (e) { u = `<p class="warn">${esc(e.message)}</p>`; }
   if (!sheet.open) return;
-  openSheet('Kota ve veri', `${u}<div class="lines"><button data-act="auto-photo" aria-pressed="${S.autoPhoto}"><span>Kart fotoğraflarını otomatik yükle<small>Kapatınca fotoğraf kotası daha yavaş tükenir</small></span><i class="box ${S.autoPhoto ? 'on' : ''}">${S.autoPhoto ? ic('check') : ''}</i></button></div>${device ? '<button class="btn ghost wide" data-act="setup">Google anahtarını değiştir</button>' : ''}<p class="fine">İl ve ilçe sınırları: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap katkıcıları</a>, <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a>. İlçe merkezleri: <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a></p><p>Bu cihazda Google yer kimlikleri, listelerin, notların, son aramaların, tercihlerin ve anahtarın saklanır. Puan, yorum ve fotoğraflar her seferinde Google'dan alınır.</p><p class="fine"><a href="kosullar.html">Kullanım koşulları</a> · <a href="gizlilik.html">Gizlilik</a></p>`);
+  openSheet('Kota ve veri', `${u}<div class="lines"><button data-act="auto-photo" aria-pressed="${S.autoPhoto}"><span>Kart fotoğraflarını otomatik yükle<small>Kapatınca fotoğraf kotası daha yavaş tükenir</small></span><i class="box ${S.autoPhoto ? 'on' : ''}">${S.autoPhoto ? ic('check') : ''}</i></button></div>${standalone() ? '' : '<button class="btn ghost wide" data-act="install">Uygulama olarak yükle</button>'}${device ? '<button class="btn ghost wide" data-act="setup">Google anahtarını değiştir</button>' : ''}<p class="fine">İl ve ilçe sınırları: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap katkıcıları</a>, <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a>. İlçe merkezleri: <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a></p><p>Bu cihazda Google yer kimlikleri, listelerin, notların, son aramaların, tercihlerin ve anahtarın saklanır. Puan, yorum ve fotoğraflar her seferinde Google'dan alınır.</p><p class="fine"><a href="kosullar.html">Kullanım koşulları</a> · <a href="gizlilik.html">Gizlilik</a></p>`);
 }
 function askCode() { if (sheet.open && $('[data-form="code"]')) return; openSheet('Erişim kodu', '<p>Bu uygulama kişisel kullanım için korunuyor.</p><form class="inline" data-form="code"><input name="c" type="password" required autocomplete="current-password" aria-label="Erişim kodu" placeholder="Erişim kodu"><button class="btn small">Gir</button></form>'); }
 const nameSheet = (title, form, val = '') => openSheet(title, `<form class="inline" data-form="${form}"><input name="n" maxlength="40" required value="${esc(val)}" aria-label="Liste adı" placeholder="Liste adı"><button class="btn small">Kaydet</button></form>`);
@@ -866,7 +898,9 @@ const A = {
   'cmp-clear': () => { S.compare = []; store.set('compare', []); syncButtons(); }, 'cmp-unk': () => { S.showUnk = !S.showUnk; renderCompare(); },
   weight: (d) => { S.weights[d.id] = ((S.weights[d.id] ?? 0) + 1) % 3; store.set('weights', S.weights); renderCompare(); }, 'cmp-retry': renderCompare,
   'set-sort': (d) => { S.sort = d.id; closeSheet(); paint(); requestAnimationFrame(() => { const el = $('#v-list'), x = $('.allh', el); if (x) el.scrollTop += x.getBoundingClientRect().top - $('.top', el).getBoundingClientRect().bottom - 6; }); }, // sıralanan listenin başı görünür
-  sort: sortSheet, know: knowSheet,
+  sort: sortSheet, know: knowSheet, install: installSheet,
+  'install-go': async () => { const e = installEv; installEv = null; if (e) { e.prompt(); await e.userChoice; } closeSheet(); },
+  'copy-move': async (d, el) => { try { await navigator.clipboard.writeText(packAll()); el.textContent = 'Kopyalandı, şimdi yükle'; } catch { toast('Kopyalanamadı, yeniden dene.'); } },
   mark: (d) => { const k = d.k === 'kid' ? 'kid' : 'park', m = store.get(k, {}); if (m[d.id] === d.v) delete m[d.id]; else m[d.id] = d.v; store.set(k, m); closeSheet(); toast(m[d.id] ? 'İşaretin kaydedildi.' : 'İşaretin kaldırıldı.'); const el = $('#v-detail'), y = el.scrollTop, h = S.full.get(d.id); if (h) { paintDetail(h, false); el.scrollTop = y; } paint(); },
   reset: () => setF(C.emptyFilters()),
   'f-pre': (d) => { const p = C.PRESETS.find((x) => x.id === d.v); F.min = p.min; F.count = p.count; drawFilters(); }, 'f-min': (d) => { F.min = +d.v; drawFilters(); }, 'f-count': (d) => { F.count = +d.v; drawFilters(); },
@@ -922,4 +956,13 @@ async function start() {
   try { S.cfg = await api('config'); show(); } catch (e) { if (e.code !== 'CODE') toast(e.message); }
 }
 start();
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// Yüklü uygulama günlerce kapanmayabilir: her dönüşte yeni sürüm aranır. Yeni sürüm, sonuçları silmemek için ana ekranda uygulanır.
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  let had = !!navigator.serviceWorker.controller, fresh = false, last = Date.now();
+  const apply = () => { if (fresh && route() === '' && !anyOpen()) { fresh = false; location.reload(); } };
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((g) => document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return; apply(); if (Date.now() - last > 6e5) { last = Date.now(); g.update().catch(() => {}); }
+  })).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had) { had = true; return; } fresh = true; apply(); });
+  window.addEventListener('hashchange', () => setTimeout(apply));
+}

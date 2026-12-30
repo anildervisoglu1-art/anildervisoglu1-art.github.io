@@ -231,3 +231,4 @@ body[data-view=detail] #toast{bottom:calc(var(--tab) + 88px)}
 .sheet .pkb{padding-bottom:8px}.sheet .kidr{margin:0;padding:0;border:0}.sheet .askw{margin-top:14px;min-height:48px;font-size:15px;color:#1b49b4;background:var(--ac2);box-shadow:none}
 .gl .tile b{font-size:28px;font-weight:750}.gl .pk.un{font-weight:800!important}.rows,.fold{box-shadow:0 1px 2px #0e1b3612}
 @media(max-width:350px){.gl{padding:10px;min-height:104px}.gl-r{gap:8px}.gl-r .tile{width:58px;height:58px;border-radius:18px}.gl .tile b{font-size:23px}.gl-r span b{font-size:15px}.gl>b{font-size:14.5px}.gl .km{font-size:21px}}
+.kur{display:flex;align-items:center;gap:6px;min-height:44px;margin-left:auto;padding:0 14px 0 11px;border-radius:22px;background:var(--night2);color:#fff;font-size:14.5px;font-weight:650}.kur .ic{width:18px;height:18px}.sheet .btn+.btn.wide{margin-top:10px}.steps .ic{width:18px;height:18px;vertical-align:-4px}
