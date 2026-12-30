@@ -172,13 +172,9 @@ function sahneCiz(){ const v=G.v,m=buildMap(v.map),L=G.L,ben=v.ps[G.me],sar=v.sa
   dunya(C,m,x0,y0,vw,vh,true);
   // görev işaretleri: yakındaki nokta halkayla, uzaktaki okla
   const hd=hedefBul(),hedef=[...(v.imp?[]:gorevler()),...arizalar()];
-  const kul=kullan(); if(kul){ const q=kul.q; C.strokeStyle='#ffd447'; C.lineWidth=4; C.beginPath(); C.roundRect(q[1]*T-5,q[2]*T-8,q[3]*T+10,q[4]*T+14,10); C.stroke(); }
   // sis
   if(ben.a&&v.f==='play'){ const R=G.vR=(G.vR||v.vis)+(v.vis-(G.vR||v.vis))*.06,s=fog.width/VW,P=visPoly(m,G.dr,L.x,L.y-8,R+30); F.setTransform(1,0,0,1,0,0); F.globalCompositeOperation='source-over'; F.clearRect(0,0,fog.width,fog.height); F.fillStyle='rgba(4,16,22,.86)'; F.fillRect(0,0,fog.width,fog.height); F.globalCompositeOperation='destination-out'; F.setTransform(Z*s,0,0,Z*s,-x0*Z*s,-y0*Z*s); const g=F.createRadialGradient(L.x,L.y,R*.55,L.x,L.y,R+30); g.addColorStop(0,'#000'); g.addColorStop(1,'#0000'); F.fillStyle=g; F.beginPath(); for(let i=0;i<P.length;i+=2) F.lineTo(P[i],P[i+1]); F.fill(); C.setTransform(1,0,0,1,0,0); C.imageSmoothingEnabled=true; C.drawImage(fog,0,0,cv.width,cv.height); C.setTransform(k,0,0,k,-x0*k,-y0*k); }
-  // yerdeki izler hedefe götürür, karakterin yanındaki ok yönü gösterir
-  if(hd&&v.vent<0){ const R=G.rota?[[L.x,L.y],...G.rota]:null; let yx=hd.x,yy=hd.y; if(R){ let ilk=1,kal=46+(1-(G.t*1.1)%1)*36,top=0; C.fillStyle=hd.renk; C.strokeStyle='#170d1caa'; C.lineWidth=2; C.beginPath(); for(let i=1;i<R.length&&top<900;i++){ const [ax,ay]=R[i-1],[bx,by]=R[i],l=Math.hypot(bx-ax,by-ay)||1; while(kal<l&&top<900){ const X=ax+(bx-ax)*kal/l,Y=ay+(by-ay)*kal/l; C.moveTo(X+5.5,Y); C.arc(X,Y,5.5,0,7); if(ilk&&top+kal>120){ yx=X; yy=Y; ilk=0; } kal+=36; } kal-=l; top+=l; } C.stroke(); C.fill(); }
-    if(Math.hypot(hd.x-L.x,hd.y-L.y)>150){ const a=Math.atan2(yy-L.y,yx-L.x); C.save(); C.translate(L.x+Math.cos(a)*92,L.y-30+Math.sin(a)*92); C.rotate(a); P(C,'M20,0 L-12,-16 L-5,0 L-12,16Z',hd.renk,INK,4); C.restore(); } }
-  hedef.forEach(({s,renk,no,n})=>{ const X=s.x,q=s.q,on=hd&&hd.n===n,Y=q[2]*T-34+(on?Math.sin(G.t*4)*5:0); if(X<x0-40||X>x0+vw+40||Y<y0-60||Y>y0+vh+80) return; C.strokeStyle=renk; C.lineWidth=on?5:3; C.beginPath(); C.roundRect(q[1]*T-5,q[2]*T-8,q[3]*T+10,q[4]*T+14,10); C.stroke(); P(C,`M${X-9},${Y+12} L${X},${Y+28} L${X+9},${Y+12}Z`,on?'#fff':renk,INK,3); igne(C,X,Y,on?20:16,no,on&&no!=='!'?'#ffffff':renk); });
+  hedef.forEach(({s,renk,no,n})=>{ const X=s.x,q=s.q,on=hd&&hd.n===n,Y=q[2]*T-34+(on?Math.sin(G.t*4)*5:0); if(X<x0-40||X>x0+vw+40||Y<y0-60||Y>y0+vh+80) return; P(C,`M${X-9},${Y+12} L${X},${Y+28} L${X+9},${Y+12}Z`,on?'#fff':renk,INK,3); igne(C,X,Y,on?18:15,no,on&&no!=='!'?'#ffffff':renk); });
   if(v.vent>=0){ const q=m.v[v.vent]; dot(C,q.x,q.y,22+Math.sin(G.t*5)*3,'#ff5a3c55'); txt(C,'Geçittesin',q.x,q.y-26,18,'#fff','center',INK); }
   if(G.kill) oldur(); }
 // Öldürme: hain para çuvalıyla vurur
