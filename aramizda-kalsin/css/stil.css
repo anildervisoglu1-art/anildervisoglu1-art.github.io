@@ -34,7 +34,7 @@ label,.et{font-weight:700;color:#bfe8df;font-size:16px;display:block;margin:0 0 
 #yer{position:absolute;left:50%;bottom:calc(8px + var(--sb));transform:translateX(-50%);font-style:italic;font-weight:800;font-size:20px;text-shadow:0 2px 0 var(--ink),0 0 6px var(--ink)}
 #alarm{position:absolute;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 90px 30px #ff2a1a;animation:al 1s infinite alternate}#alarm.los{box-shadow:inset 0 0 120px 40px #020a10;animation:none}#alarm.dij{box-shadow:inset 0 0 60px 12px #ffb52a;animation-duration:2s}@keyframes al{from{opacity:.15}to{opacity:.75}}
 #joyA{position:absolute;left:0;bottom:0;width:46%;height:68%;pointer-events:auto;touch-action:none}#joy{position:absolute;left:calc(26px + var(--sl));bottom:calc(26px + var(--sb));width:124px;height:124px;border-radius:50%;background:#04252a88;border:4px solid #ffffff77}#joy i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:var(--kagit);border:4px solid var(--ink)}
-#tus{position:absolute;right:calc(14px + var(--sr));bottom:calc(14px + var(--sb));display:grid;grid-template-columns:repeat(3,auto);gap:10px;direction:rtl}
+#tus{position:absolute;right:calc(14px + var(--sr));bottom:calc(14px + var(--sb));display:grid;grid-template-columns:repeat(2,auto);gap:10px;direction:rtl}
 .tus{direction:ltr;width:80px;height:80px;border-radius:50%;border:4px solid var(--ink);background:#1f8f86;box-shadow:inset 0 4px 0 #6fd6c8;display:flex;flex-direction:column;align-items:center;justify-content:center;font-style:italic;font-weight:800;font-size:16px;line-height:1;position:relative;touch-action:none}.tus svg{width:32px;height:32px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}.tus.ana{background:#e8a81a;box-shadow:inset 0 4px 0 #ffe79a}.tus.kir{background:#d9341f;box-shadow:inset 0 4px 0 #ff9a86}.tus.pas{filter:saturate(.25) brightness(.62)}.tus:active{transform:scale(.93)}.tus b{position:absolute;inset:0;display:grid;place-items:center;font-size:32px;text-shadow:0 2px 0 var(--ink)}.tus b:empty{display:none}
 #kKul{order:1}#kRap{order:2}#kBay{order:3}#kGec{order:4}#kSab{order:5}
 #kanal{position:absolute;left:50%;bottom:20%;transform:translateX(-50%);display:flex;gap:10px;flex-wrap:wrap;justify-content:center}#kanal .d{min-height:50px}
@@ -117,3 +117,7 @@ html{touch-action:none}#liste{pointer-events:none}#liste b{display:block;font-si
 @media(max-width:640px){#sabU{bottom:calc(272px + var(--sb))}}
 
 .ipucu{font-size:15px;opacity:.75;margin:4px 2px 0}.ayni #kBay{background:#1f8f86;box-shadow:inset 0 4px 0 #6fd6c8}.ayni #liste .hn{color:#fff;font-weight:600}
+/* Hain: Öldür başparmağın üstünde, Harita onun üstünde. Yatayda yükseklik yetmediği için Harita Öldür'ün solunda */
+#kBay{position:absolute;right:0;bottom:calc(100% + 10px)}#tus.hain #bMap{bottom:calc(100% + 100px)}
+@media(max-width:640px){#tus.hain #bMap{bottom:calc(100% + 90px)}.hainde #sabU{bottom:auto;top:calc(126px + var(--st))}}
+@media(max-height:480px){#tus.hain #bMap{bottom:calc(100% + 10px);right:80px}#liste{max-width:31vw}}
