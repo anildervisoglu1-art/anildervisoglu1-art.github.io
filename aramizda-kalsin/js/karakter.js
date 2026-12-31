@@ -90,14 +90,14 @@ function drawHead(c,def,ex){ // ex: n normal, g diş sıkma, h sevinç, s sersem
   mouth(c,h,ex,skin);
   if(h.gamze&&ex!=='h'){ const g2=c.createRadialGradient(27,75,0,27,75,7); g2.addColorStop(0,dk(skin,.42)); g2.addColorStop(1,dk(skin,.42)+'00'); c.fillStyle=g2; c.beginPath(); c.ellipse(27,75,3.4,6.5,0,0,7); c.fill(); }
   // gözler
-  const ez=h.eyes||1, lid=ex==='h'?0:(h.lid??.14);
+  const ez=h.eyes||1, sok=ex==='k'||ex==='l',lid=ex==='h'||sok?0:(h.lid??.14);
   for(const [x,y,r] of [[2,-6,17],[46,-6,14]]){
     c.save(); c.translate(x,y);
     if(ex==='s'){ c.lineWidth=6; c.strokeStyle=INK; c.beginPath(); c.moveTo(-9,-9); c.lineTo(9,9); c.moveTo(9,-9); c.lineTo(-9,9); c.stroke(); c.restore(); continue; }
     if(ex==='h'){ c.lineWidth=7; c.strokeStyle=INK; c.beginPath(); c.arc(0,6,r*.8,Math.PI*1.08,Math.PI*1.92); c.stroke(); c.restore(); continue; }
-    c.scale(ez,ez); const e=new Path2D(); e.ellipse(0,0,r,r*(ex==='g'?.62:.78),0,0,7); c.fillStyle='#fff'; c.fill(e); c.save(); c.clip(e);
+    c.scale(ez,ez); const e=new Path2D(); e.ellipse(0,sok?-2:0,sok?r*1.16:r,r*(ex==='g'?.62:sok?1.22:.78),0,0,7); c.fillStyle='#fff'; c.fill(e); c.save(); c.clip(e);
     c.fillStyle='#b9c6dd88'; c.fillRect(-30,-22,60,12);
-    const ix=4; c.fillStyle=h.eye; c.beginPath(); c.arc(ix,1,r*.6,0,7); c.fill(); c.lineWidth=2.5; c.strokeStyle=dk(h.eye,.6); c.stroke(); c.fillStyle='#0c0710'; c.beginPath(); c.arc(ix+1,1,r*.31,0,7); c.fill(); c.fillStyle='#fff'; c.beginPath(); c.arc(ix+4,-4,r*.18,0,7); c.fill();
+    const ix=4; c.fillStyle=h.eye; c.beginPath(); c.arc(sok?-1:ix,1,r*(sok?.4:.6),0,7); c.fill(); c.lineWidth=2.5; c.strokeStyle=dk(h.eye,.6); c.stroke(); c.fillStyle='#0c0710'; c.beginPath(); c.arc(sok?-1:ix+1,1,r*(sok?.2:.31),0,7); c.fill(); c.fillStyle='#fff'; c.beginPath(); c.arc(ix+4,-4,r*.18,0,7); c.fill();
     if(lid){ c.fillStyle=sh; c.fillRect(-30,-30,60,30-r*.78+r*1.56*lid); c.fillStyle=INK; c.fillRect(-30,-r*.78+r*1.56*lid-2,60,4.5); }
     c.restore(); c.lineWidth=4.6/ez; c.strokeStyle=INK; c.stroke(e); c.restore();
   }
@@ -107,6 +107,7 @@ function drawHead(c,def,ex){ // ex: n normal, g diş sıkma, h sevinç, s sersem
   const br=h.brow, t=(h.bt||1); const kas=(a,b,w)=>{ c.fillStyle=br; for(const [x0,y0,cx,cy,x1,y1] of [a,b]){ const k=w*t; c.beginPath(); c.moveTo(x0,y0); c.quadraticCurveTo(cx,cy-k*.5,x1,y1-k*.2); c.lineTo(x1,y1+k*.35); c.quadraticCurveTo(cx,cy+k*.62,x0,y0+k*.3); c.closePath(); c.fill(); c.lineWidth=2.6; c.strokeStyle=dk(br,.35); c.stroke(); } };
   if(ex==='h') kas([-22,-28,-2,-46,22,-32],[34,-32,48,-46,64,-28],10);
   else if(ex==='s') kas([-22,-20,-4,-36,20,-34],[34,-34,48,-34,62,-18],10);
+  else if(sok) kas([-25,-36,-2,-58,23,-42],[34,-42,49,-58,65,-37],10);
   else if(ex==='g') kas([-27,-32,0,-36,25,-14],[34,-13,48,-32,67,-31],11);
   else if(h.duz) kas([-25,-25,0,-35,23,-28],[34,-28,48,-34,65,-25],11.5);
   else if(h.kemer) kas([-26,-22,-3,-44,23,-30],[34,-30,49,-42,65,-22],10.5);
@@ -125,6 +126,7 @@ function mouth(c,h,ex,skin){
   c.save(); c.translate(0,2);
   if(ex==='h'){ const p=P(c,'M-2,40 C14,48 40,46 56,38 C56,62 40,76 24,75 C10,74 0,60 -2,40Z','#5b0f1c',INK,5); c.save(); c.clip(p); c.fillStyle='#fff'; c.fillRect(-10,34,80,17); c.fillStyle='#f0607a'; c.beginPath(); c.ellipse(26,76,18,11,0,0,7); c.fill(); c.restore(); }
   else if(ex==='s'){ P(c,'M4,56 C12,46 20,62 28,52 C36,44 42,58 50,50',null,INK,6); }
+  else if(ex==='k'||ex==='l'){ const b=ex==='k'?1:.55; c.fillStyle='#5b0f1c'; c.strokeStyle=INK; c.lineWidth=5; c.beginPath(); c.ellipse(28,56,14+2*b,18*b,0,0,7); c.fill(); c.stroke(); c.save(); c.clip(); c.fillStyle='#f0607a'; c.beginPath(); c.ellipse(28,56+16*b,11,8*b,0,0,7); c.fill(); c.fillStyle='#fff'; c.fillRect(12,56-19*b,32,7*b); c.restore(); }
   else if(ex==='g'){ const p=P(c,'M-2,46 C10,38 42,36 55,42 C60,52 56,64 48,66 C34,70 14,70 4,66 C-4,62 -6,54 -2,46Z','#fff',INK,5.5); c.save(); c.clip(p); c.strokeStyle='#9aa3b8'; c.lineWidth=3; for(let x=6;x<56;x+=10){ c.beginPath(); c.moveTo(x,34); c.lineTo(x,72); c.stroke(); } c.beginPath(); c.moveTo(-8,54); c.lineTo(62,53); c.stroke(); c.restore(); }
   else { const y=h.gulus===2?6:h.gulus?4:1, m=`M4,${49-y*.4} C16,${49+y} 38,${48+y} 52,${46-y*.6}`; P(c,`M6,${49-y*.3} C14,45 22,44 28,46 C34,43 44,43 50,${46-y*.4} C44,${57+y} 16,${59+y} 6,${49-y*.3}Z`,lip); P(c,m,null,INK,4.6); if(h.gulus) P(c,`M52,${41-y*.5} C56,${44-y*.5} 57,${47-y*.5} 55,${50-y*.5}`,null,INK,3.4); }
   c.restore();
