@@ -115,3 +115,5 @@ html{touch-action:none}#liste{pointer-events:none}#liste b{display:block;font-si
 /* harita: başparmağın altında, Kullan'ın üstünde */
 #bMap{position:absolute;right:0;bottom:calc(100% + 10px);background:var(--kagit);color:var(--ink);box-shadow:inset 0 -4px 0 #e2d3b4}#bMap svg{stroke:var(--ink)}
 @media(max-width:640px){#sabU{bottom:calc(272px + var(--sb))}}
+
+.ipucu{font-size:15px;opacity:.75;margin:4px 2px 0}.ayni #kBay{background:#1f8f86;box-shadow:inset 0 4px 0 #6fd6c8}.ayni #liste .hn{color:#fff;font-weight:600}
