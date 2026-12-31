@@ -208,15 +208,19 @@ const OLC={k:2}; const kucukler=new Map();
 function kucuk(src,w){ const px=Math.max(8,Math.ceil(w*OLC.k/8)*8); if(src.width<px*1.25) return src; let m=kucukler.get(src); if(!m) kucukler.set(src,m=new Map()); let q=m.get(px); if(q) return q; if(m.size>5) m.clear(); let a=src,aw=src.width,ah=src.height; const son=px,sh=Math.round(src.height*px/src.width); for(;;){ const bit=aw/2<=son,nw=bit?son:Math.round(aw/2),nh=bit?sh:Math.round(ah/2),cv=document.createElement('canvas'); cv.width=nw; cv.height=nh; const g=cv.getContext('2d'); g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high'; g.drawImage(a,0,0,nw,nh); a=cv; aw=nw; ah=nh; if(bit) break; } m.set(px,a); return a; }
 const adlar=new Map();
 function adYaz(c,t,x,y,s,f){ const k=OLC.k,id=t+f+s+'|'+Math.round(k*20); let q=adlar.get(id); if(!q){ if(adlar.size>80) adlar.clear(); q=document.createElement('canvas'); const g=q.getContext('2d'); g.font=`italic 800 ${s}px "Barlow Condensed","Arial Narrow",sans-serif`; q.w=g.measureText(t).width+s*.8; q.h=s*1.6; q.width=Math.ceil(q.w*k); q.height=Math.ceil(q.h*k); g.scale(k,k); txt(g,t,q.w/2,q.h/2,s,f,'center',INK); adlar.set(id,q); } c.drawImage(q,x-q.w/2,y-q.h/2,q.w,q.h); }
+// Hayalet tek parça resim olarak hazırlanır, sonra saydam basılır: katmanlar birbirinin içinden görünmez
+const hayaletler=new Map();
+function hayalet(def,up,s){ const k=Math.max(1,OLC.k*s),id=def.id+up+Math.round(k*20); let q=hayaletler.get(id); if(q) return q; if(hayaletler.size>40) hayaletler.clear(); q=document.createElement('canvas'); q.width=Math.ceil(100*k); q.height=Math.ceil(130*k); const c=q.getContext('2d'); c.scale(q.width/100,q.height/130); c.translate(50,112);
+  c.fillStyle=mix(def.col,'#ffffff',.35); c.strokeStyle=INK; c.lineWidth=3; c.beginPath(); c.moveTo(-17,-34); c.lineTo(-19,-2); for(let i=0;i<4;i++) c.quadraticCurveTo(-15+i*9.5,8,-9.5+i*9.5,-3); c.lineTo(18,-34); c.fill(); c.stroke();
+  c.drawImage(kucuk(suitSprite(def),60*s),-30,-50,60,48); c.drawImage(kucuk(up?backHead(def):headSprite(def,'n'),74*s),-36,-103,74,74); hayaletler.set(id,q); return q; }
 function drawMan(c,def,x,y,o={}){
-  const d=o.dir<0?-1:1,s=o.s||1,ph=o.mv?Math.sin(o.mv):0,bob=o.mv?Math.abs(Math.cos(o.mv))*3:Math.sin((o.t||0)*2.6+x)*.8;
+  if(o.ghost){ const s=o.s||1,faz=def.id.length*1.7+def.id.charCodeAt(0); c.save(); c.globalAlpha*=.6; c.translate(x,y+(-10+Math.sin((o.t||0)*2.4+faz)*3)*s); c.scale((o.dir<0?-1:1)*s,s); c.drawImage(hayalet(def,!!o.up,s),-50,-112,100,130); c.restore(); return; }
+  const d=o.dir<0?-1:1,s=o.s||1,ph=o.mv?Math.sin(o.mv):0,bob=o.mv?Math.abs(Math.cos(o.mv))*3:Math.sin((o.t||0)*2.6+def.id.charCodeAt(0))*.8;
   c.save(); c.translate(x,y); c.scale(s,s);
-  if(o.ghost){ c.globalAlpha*=.55; c.translate(0,-10+Math.sin((o.t||0)*3+x)*4); }
-  else { c.fillStyle='#0a051466'; c.beginPath(); c.ellipse(0,1,25,8,0,0,7); c.fill(); c.strokeStyle=def.col; c.lineWidth=3; c.beginPath(); c.ellipse(0,1,23,7,0,0,7); c.stroke(); }
+  { c.fillStyle='#0a051466'; c.beginPath(); c.ellipse(0,1,25,8,0,0,7); c.fill(); c.strokeStyle=def.col; c.lineWidth=3; c.beginPath(); c.ellipse(0,1,23,7,0,0,7); c.stroke(); }
   c.scale(d,1);
-  if(o.ghost){ c.fillStyle=mix(def.col,'#ffffff',.35); c.strokeStyle=INK; c.lineWidth=3; c.beginPath(); c.moveTo(-17,-34); c.lineTo(-19,-2); for(let i=0;i<4;i++) c.quadraticCurveTo(-15+i*9.5,8,-9.5+i*9.5,-3); c.lineTo(18,-34); c.fill(); c.stroke(); }
-  else { const f=kucuk(shoeSprite(),22*s); c.drawImage(f,-15+ph*7,-14-Math.max(0,ph)*5,22,16); c.drawImage(f,0-ph*7,-14-Math.max(0,-ph)*5,22,16); }
-  const up=o.up&&!o.ghost; c.drawImage(kucuk(up?backSuit(def):suitSprite(def),60*s),-30,-50-bob*.5,60,48);
+  { const f=kucuk(shoeSprite(),22*s); c.drawImage(f,-15+ph*7,-14-Math.max(0,ph)*5,22,16); c.drawImage(f,0-ph*7,-14-Math.max(0,-ph)*5,22,16); }
+  const up=o.up; c.drawImage(kucuk(up?backSuit(def):suitSprite(def),60*s),-30,-50-bob*.5,60,48);
   c.translate(1,-65-bob); c.rotate(ph*.04); c.drawImage(kucuk(up?backHead(def):headSprite(def,o.ex||'n'),74*s),-37,-38,74,74); c.restore();
 }
 /* Ölen kişi: yerde yatar */
