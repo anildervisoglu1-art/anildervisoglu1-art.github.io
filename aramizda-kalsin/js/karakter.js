@@ -224,9 +224,10 @@ function drawMan(c,def,x,y,o={}){
   c.translate(1,-65-bob); c.rotate(ph*.04); c.drawImage(kucuk(up?backHead(def):headSprite(def,o.ex||'n'),74*s),-37,-38,74,74); c.restore();
 }
 /* Ölen kişi: yerde yatar */
-function drawBody(c,def,x,y,t){
-  c.save(); c.translate(x,y); c.fillStyle='#0a051466'; c.beginPath(); c.ellipse(4,0,44,11,0,0,7); c.fill();
-  c.save(); c.translate(16,-14); c.rotate(1.45); c.drawImage(suitSprite(def),-27,-30,54,43); const f=shoeSprite(); c.drawImage(f,-16,6,20,15); c.drawImage(f,2,6,20,15); c.restore();
+function drawBody(c,def,x,y,t,golsuz){
+  c.save(); c.translate(x,y); if(!golsuz){ c.fillStyle='#7d0810'; c.beginPath(); c.ellipse(-8,3,54,16,0,0,7); c.ellipse(-52,8,15,6,.2,0,7); c.ellipse(34,12,17,6,-.1,0,7); c.fill(); c.fillStyle='#c3121c'; c.beginPath(); c.ellipse(-8,2,49,13,0,0,7); c.ellipse(-52,7,12,4.4,.2,0,7); c.ellipse(34,11,14,4.4,-.1,0,7); c.fill(); for(const [a,b,r] of [[-74,2,4],[58,4,5],[50,-8,3],[-66,-10,3]]){ c.beginPath(); c.ellipse(a,b,r*1.4,r*.7,0,0,7); c.fill(); } c.fillStyle='#ff7a7a77'; c.beginPath(); c.ellipse(-36,8,13,2,0,0,7); c.fill(); }
+  c.save(); c.translate(14,-14); c.rotate(-1.45); c.drawImage(suitSprite(def),-27,-30,54,43); const f=shoeSprite(); c.drawImage(f,-16,6,20,15); c.drawImage(f,2,6,20,15); c.restore();
   c.save(); c.translate(-24,-20); c.rotate(-1.25); c.drawImage(headSprite(def,'s'),-32,-32,64,64); c.restore();
+  c.fillStyle='#c3121c'; c.beginPath(); c.arc(2,-16,7,0,7); c.arc(9,-11,5,0,7); c.arc(-5,-10,4,0,7); c.fill();
   c.restore();
 }
