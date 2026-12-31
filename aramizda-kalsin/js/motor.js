@@ -3,16 +3,16 @@ if(typeof module!=='undefined') Object.assign(globalThis,require('./harita.js'))
 const SPEED=195,RAD=13,KILL_R=74,USE_R=66,REP_R=120,VENT_R=50;
 // Görevler: [ad, zorluk 0 kolay / 1 orta / 2 zor, bağlı olduğu altyapı]
 const TASKS={
- paraSay:['Para destesini say',1],deste:['Banknotları desteye hazırla',0],yipranmis:['Yıpranmış banknotları ayır',1],sahte:['Sahte banknotu bul',1],cekim:['Müşteriye para öde',1],doviz:['Dövizi doğru kurdan sat',1],mutabakat:['Kasa mutabakatını tuttur',1,'sistem'],makbuz:['Hatalı makbuzu bul',2],gunsonu:['Gün sonu kapanışını yap',2,'sistem'],sifre:['Kasa kadranını çevir',2],
+ paraSay:['Para destesini say',1],deste:['Banknotları desteye hazırla',0],yipranmis:['Yıpranmış banknotları ayır',1],sahte:['Sahte banknotu bul',1],cekim:['Müşteriye para öde',1],doviz:['Dövizi yüksek kurdan sat',1],mutabakat:['Kasa mutabakatını tuttur',1,'sistem'],makbuz:['Hatalı makbuzu bul',2],gunsonu:['Gün sonu kapanışını yap',2,'sistem'],sifre:['Kasa kadranını çevir',2],
  imza:['İmzayı karşılaştır',0],eksik:['Eksik belgeleri tespit et',1],hesapac:['Hesap açılış adımlarını sırala',1,'sistem'],eft:['EFT talimatını kontrol et',1,'sistem'],iban:['IBAN\'ı eksiksiz gir',1,'sistem'],tarama:['Belgeyi tara',0],tasnif:['Evrakları dosyala',1],
  mobilonay:['Mobil onayları sonuçlandır',1,'mobil'],qr:['QR kodu okut',0,'mobil'],sozlesme:['Dijital sözleşmeyi imzala',1,'mobil'],aktivasyon:['Mobil bankacılığı aktifleştir',1,'mobil'],yonlendir:['Müşterileri masalara yönlendir',2],
  kredi:['Kredi başvurularını sonuçlandır',2],randevu:['Müşteriye randevu ver',2],police:['Sigorta poliçesini birleştir',2],ozluk:['Personel kartlarını eşleştir',2],cagri:['Müşteri çağrısını yanıtla',1],
- kaset:['ATM\'ye para kaseti yerleştir',1,'atm'],rulo:['ATM makbuz rulosunu değiştir',1,'atm'],sikisma:['Kâğıt sıkışmasını gider',0],toner:['Yazıcı tonerini değiştir',1],disli:['Sıra ekranını onar',1],kablo:['Bilgisayar kablolarını bağla',1],ag:['Şube ağını yeniden kur',2,'sistem'],siramatik:['Sıradaki müşterileri çağır',1],
+ kaset:['ATM\'ye para kaseti yerleştir',1,'atm'],rulo:['ATM makbuz rulosunu değiştir',1,'atm'],sikisma:['Kâğıt sıkışmasını gider',0],toner:['Yazıcı tonerini değiştir',1],disli:['Sıramatiği onar',1],kablo:['Bilgisayar kablolarını bağla',1],ag:['Şube ağını yeniden kur',2,'sistem'],siramatik:['Sıradaki müşterileri çağır',1],
  kart:['Personel kartını okut',0],kimlik:['Kimlik doğrulamasından geç',1],zirhli:['Zırhlı araca çuval yükle',1]};
 const LEVEL=['Kolay','Orta','Zor'], LSEC=[[3,6],[7,12],[13,20]];
 // Sabotajlar: pts çözüm noktası sayısı, crit süreli, son: kendiliğinden düzelme süresi
 const SAB={isik:{n:'Elektrik kesintisi',d:'Görüş daraldı. Sigortaları kaldırın',pts:1},sistem:{n:'Sistem çökmesi',d:'Bilgisayar görevleri durdu',pts:1,son:60},mobil:{n:'Mobil onay arızası',d:'Dijital görevler durdu',pts:1,son:60},atm:{n:'ATM arızası',d:'ATM görevleri durdu',pts:1,son:60},kamera:{n:'Kamera arızası',d:'Güvenlik kameraları kapandı',pts:1,son:60},iletisim:{n:'İletişim kesintisi',d:'Görev listesi kapandı',pts:1},
- kasa:{n:'Kasa farkı',d:'İki kişi iki panele aynı anda bassın',pts:2,crit:1},siber:{n:'Merkez sistem arızası',d:'İki panele de kod girilmeli',pts:2,crit:1}};
+ kasa:{n:'Kasa alarmı',d:'İki kişi iki panele aynı anda bassın',pts:2,crit:1},siber:{n:'Siber saldırı',d:'İki panele de kod girilmeli',pts:2,crit:1}};
 const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.random()*a.length|0], hyp=Math.hypot;
 const shuf=a=>{ a=[...a]; for(let i=a.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [a[i],a[j]]=[a[j],a[i]]; } return a; };
 // kapalı kapılar: doors[n]>0 ise o kapı kilitli
