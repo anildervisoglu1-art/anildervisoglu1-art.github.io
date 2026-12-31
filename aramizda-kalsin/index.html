@@ -10,20 +10,21 @@
 <link rel="manifest" href="oyun.webmanifest"><link rel="icon" type="image/png" href="ikon.png"><link rel="apple-touch-icon" href="ikon.png">
 <meta property="og:title" content="Aramızda Kalsın"><meta property="og:description" content="Şubede bir hain var. Belki de sensin. Odaya gir, görevini yap, haini bul."><meta property="og:image" content="https://anildervisoglu1-art.github.io/aramizda-kalsin/kapak.jpg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700;1,800&display=swap">
-<link rel="stylesheet" href="css/stil.css?v=8">
+<link rel="stylesheet" href="css/stil.css?v=9">
 </head>
 <body>
 <canvas id="cv" aria-label="Oyun alanı"></canvas>
 <div id="alarm" hidden></div>
 
 <div id="hud" hidden>
-  <div id="ust"><button class="yuv" id="bList" aria-label="Bütün görevler" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 6h2M9 6h11M4 12h2M9 12h11M4 18h2M9 18h11"/></svg></button><div id="cubuk"><i></i><span>Ortak görev ilerlemesi</span></div><button class="yuv" id="bMap" aria-label="Harita"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></button><button class="yuv" id="bAyar" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div>
+  <div id="ust"><button class="yuv" id="bList" aria-label="Bütün görevler" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 6h2M9 6h11M4 12h2M9 12h11M4 18h2M9 18h11"/></svg></button><div id="cubuk"><i></i><span>Ortak görev ilerlemesi</span></div><button class="yuv" id="bAyar" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div>
   <div id="liste"></div>
   <div id="sabU" role="status"></div>
   <div id="yer"></div>
   <div id="joyA"><div id="joy"><i></i></div></div>
   <div id="kanal"></div>
   <div id="tus">
+    <button class="tus" id="bMap"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg><span>Harita</span></button>
     <button class="tus" id="kSab"><svg viewBox="0 0 24 24"><path d="M13 2L5 14h6l-1 8 9-13h-6z"/></svg><span>Sabotaj</span></button>
     <button class="tus" id="kGec"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM7 9h10M7 12h10M7 15h10"/></svg><span>Geçit</span></button>
     <button class="tus kir" id="kBay"><svg viewBox="0 0 24 24"><path d="M9 4h6l-2 3c5 2 7 6 7 9 0 3-3 5-8 5s-8-2-8-5c0-3 2-7 7-9z"/></svg><span>Öldür</span><b></b></button>
@@ -68,6 +69,6 @@
 
 <section id="perde" class="ekr" hidden><h1></h1><p></p><div class="sira"></div></section>
 
-<script src="js/karakter.js?v=8"></script><script src="js/harita.js?v=8"></script><script src="js/motor.js?v=8"></script><script src="js/cizim.js?v=8"></script><script src="js/ses.js?v=8"></script><script src="js/gorev.js?v=8"></script><script src="js/gorev2.js?v=8"></script><script src="js/ag.js?v=8"></script><script src="js/oyun.js?v=8"></script>
+<script src="js/karakter.js?v=9"></script><script src="js/harita.js?v=9"></script><script src="js/motor.js?v=9"></script><script src="js/cizim.js?v=9"></script><script src="js/ses.js?v=9"></script><script src="js/gorev.js?v=9"></script><script src="js/gorev2.js?v=9"></script><script src="js/ag.js?v=9"></script><script src="js/oyun.js?v=9"></script>
 </body>
 </html>

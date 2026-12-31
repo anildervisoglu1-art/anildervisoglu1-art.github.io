@@ -41,7 +41,7 @@ class Sim{
     imps.forEach(i=>this.p[i].imp=true); const st=this.m.st.filter(s=>!/[!@]/.test(s.i));
     this.p.forEach(p=>{ p.tasks=deal(st,this.o.tasks).map(s=>({n:s.n,ok:0})); p.b=newBrain(this.p.length); p.b.c=pick(CHAR); });
     this.bodies=[]; this.sab=null; this.sabCd=15; this.emCd=15; this.phase='intro'; this.pt=4.5; this.spawnAll(); this.p.forEach(p=>p.cd=Math.min(15,this.o.cd)); }
-  spawnAll(){ const [x,y]=this.m.sp,n=this.p.length; this.p.forEach((p,k)=>{ const a=k/n*6.283+Math.PI/2; p.x=x+Math.cos(a)*92; p.y=y+Math.sin(a)*70-(this.m.id==='kampus'?35:0); if(hitBox(this.m,NOD,p.x,p.y)){ p.x=x+(k%5-2)*46; p.y=y+30+(k/5|0)*34; } p.tp++; p.vent=-1; p.scan=0; p.mv=0; p.b.path=null; p.b.goal=null; p.b.wait=rnd(.2,1.5); p.b.hunt=-1; }); }
+  spawnAll(){ const [x,y]=this.m.sp,n=this.p.length; this.p.forEach((p,k)=>{ const a=k/n*6.283+Math.PI/2; p.x=x+Math.cos(a)*158; p.y=y+Math.sin(a)*104-(this.m.id==='kampus'?35:0); if(hitBox(this.m,NOD,p.x,p.y)){ p.x=x+(k%5-2)*46; p.y=y+30+(k/5|0)*34; } p.tp++; p.vent=-1; p.scan=0; p.mv=0; p.b.path=null; p.b.goal=null; p.b.wait=rnd(.2,1.5); p.b.hunt=-1; }); }
   emit(k,o={},to=null){ this.ev.push({n:++this.evN,k,to,...o}); if(this.ev.length>60) this.ev.shift(); }
   get alive(){ return this.p.filter(p=>p.alive); }
   prog(){ let a=0,b=0; this.p.forEach(p=>{ if(!p.imp&&!(p.out&&!p.human)){ b+=p.tasks.length; p.tasks.forEach(t=>a+=t.ok); } }); return b?a/b:0; }
